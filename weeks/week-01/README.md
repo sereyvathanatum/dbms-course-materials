@@ -16,15 +16,42 @@
 4. Aim to finish **Core Practice (Tasks 1–12)**. **Optional Stretch (Tasks 13–15)** is extra practice if you finish early.
 5. Stuck on a task? Click **Hint** or ask in class.
 
+- **View the schema in DBeaver:** In **Database Navigator**, expand your MySQL connection → **Databases** (press `F5` if needed) → open `w01_cambodia` → **Tables**. Double-click any table for its **Columns** (types, keys, `NULL`) and **Data** tabs, or right-click `w01_cambodia` → **View Diagram** to see the full ER diagram and join paths.
+
 ---
 
-## Tables & Real Sample Rows
+## Dataset Schema & Column Reference
 
-| Table | Rows | Columns |
-| --- | ---: | --- |
-| `province` | 25 | `province_pcode` (PK), `province_name`, `area_km2` |
-| `district` | 197 | `district_pcode` (PK), `district_name`, `area_km2`, `province_pcode` (FK → `province`) |
-| `commune` | 1,633 | `commune_pcode` (PK), `commune_name`, `area_km2`, `district_pcode` (FK → `district`) |
+**Foreign-Key Relationships (Join Paths):**
+
+- `commune.district_pcode` → `district.district_pcode`
+- `district.province_pcode` → `province.province_pcode`
+
+### `province` (25 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `province_pcode` | `CHAR(4)` | PK | Unique 4-character province P-code (e.g., `KH12`) |
+| `province_name` | `VARCHAR(100)` |  | English province name (2018 COD-AB spelling) |
+| `area_km2` | `DECIMAL(12,1)` |  | Province land area in square kilometers |
+
+### `district` (197 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `district_pcode` | `CHAR(6)` | PK | Unique 6-character district P-code (e.g., `KH1201`) |
+| `district_name` | `VARCHAR(100)` |  | English district name |
+| `area_km2` | `DECIMAL(12,1)` |  | District land area in square kilometers |
+| `province_pcode` | `CHAR(4)` | FK | Parent province code → `province.province_pcode` |
+
+### `commune` (1,633 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `commune_pcode` | `CHAR(8)` | PK | Unique 8-character commune P-code (e.g., `KH120102`) |
+| `commune_name` | `VARCHAR(100)` |  | English commune name |
+| `area_km2` | `DECIMAL(12,1)` |  | Commune land area in square kilometers |
+| `district_pcode` | `CHAR(6)` | FK | Parent district code → `district.district_pcode` |
 
 **Sample rows from `province`:**
 

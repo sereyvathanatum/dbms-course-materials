@@ -10,6 +10,8 @@
 - These tasks are practice, not the exam. Try them without notes first.
 - For each query, know: what one row means, the join keys, the filter and the sort.
 
+- **View the schema in DBeaver:** Expand `cambodia` → **Tables** in **Database Navigator**, double-click any table for its **Columns** tab, or right-click `cambodia` → **View Diagram** to inspect all keys and foreign-key links.
+
 ## Worked example
 
 Run `example.sql` ([how](../../setup/README.md#run-a-sql-file)), then answer in `work.sql`.
@@ -77,11 +79,11 @@ More: [data guide](../../data/README.md).
 
 ## Lab tasks
 
-1. List province names and areas by area, then code.
-2. Count districts per province, keeping provinces with none.
-3. Find districts larger than their province's average district.
-4. Draw the three-table ERD; explain PKs and FKs.
-5. Explain how to normalize the Week 8 report. Create `student_work.w09_province` from `cambodia.province`, delete one row in a transaction, then roll back.
+1. The field planning team needs a province-area reference. List all provinces from smallest to largest area. Show province name and area in square kilometres, ordered by area ascending, then province code.
+2. How many districts will each province team need to cover? Return province code, province name and district count for every province, including provinces with zero districts, ordered by province code.
+3. Which districts cover more area than the average district in their own province? Show district code, province code, district area and the average district area in that province (rounded to two decimals), ordered by province code, then district code.
+4. A teammate needs to trace a commune back to its province. Draw the ERD for the three tables and label the primary and foreign keys that make that lookup possible. Save the ERD as an image or DBML file in `results/`.
+5. A field-office directory needs one row per commune with its code and name, district name and province name. Write a query that returns commune code, commune name, district name and province name, ordered by commune code. In a SQL comment, explain how the schema lets the team rename a province in one place while every commune still displays the right province.
 
 ## Homework
 

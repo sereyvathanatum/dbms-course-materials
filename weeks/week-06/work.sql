@@ -4,51 +4,51 @@
 
 USE w06_olist;
 
--- ===== Part 1: Basics (Tasks 1-5) — Core Practice =====
--- Task 1 · Top 5 above-average priced items
+-- ===== Part 1 · Staff and product requests (Tasks 1–5, core practice) =====
+-- Task 1 · Items just above the average price
 -- TODO
 
--- Task 2 · Highest freight charge
+-- Task 2 · Highest freight charges
 -- TODO
 
--- Task 3 · Book products (`IN` subquery)
+-- Task 3 · Books storefront
 -- TODO
 
--- Task 4 · SP cities that have both customers and sellers
+-- Task 4 · Local delivery coverage in São Paulo
 -- TODO
 
--- Task 5 · Canceled orders with no line items (`NOT EXISTS`)
+-- Task 5 · Canceled orders without items
 -- TODO
 
--- ===== Part 2: Everyday Practice (Tasks 6-10) — Core Practice =====
--- Task 6 · Count delivered orders with no review
+-- ===== Part 2 · Reports and implementation (Tasks 6–10, core practice) =====
+-- Task 6 · Delivered orders awaiting feedback
 -- TODO
 
--- Task 7 · Count delivered orders with a 1-star review
+-- Task 7 · Delivered orders with one-star feedback
 -- TODO
 
--- Task 8 · Top 5 orders by total payment (`WITH` CTE)
+-- Task 8 · Largest order payments
 -- TODO
 
--- Task 9 · Above-average sellers (`WITH` CTE + scalar subquery)
+-- Task 9 · Above-average seller volume
 -- TODO
 
--- Task 10 · Orders using multiple payment types (`WITH` CTE)
+-- Task 10 · Split-payment orders
 -- TODO
 
--- ===== Part 3: Fix the Bug (Tasks 11-12) — Core Practice =====
--- Task 11 · Uncorrelated `EXISTS` counts every order
+-- ===== Part 3 · Troubleshooting (Tasks 11–12, core practice) =====
+-- Task 11 · Voucher report counts every order
 -- TODO
 
--- Task 12 · The `NOT IN (NULL)` trap
+-- Task 12 · Unused category audit comes back empty
 -- TODO
 
--- ===== Part 4: Optional Stretch (Tasks 13-15) =====
--- Task 13 · Products missing an English category translation
+-- ===== Part 4 · Optional stretch (Tasks 13–15) =====
+-- Task 13 · Missing English category labels
 -- TODO
 
--- Task 14 · Average delivery time by state (CTE + `GROUP BY`)
+-- Task 14 · Delivery time by destination state
 -- TODO
 
--- Task 15 · Compare payment total vs item+freight total (two CTEs)
+-- Task 15 · Payment reconciliation exceptions
 -- TODO

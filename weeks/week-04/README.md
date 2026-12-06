@@ -14,15 +14,51 @@
 2. Note on real data: prices are recorded for different commodities and units (`KG`, `5 L`, etc.), so only average prices within the same commodity, unit, and `price_type`!
 3. Run the **Worked Example**, complete **Core Practice (Tasks 1–12)**, and try **Optional Stretch (Tasks 13–15)** if you finish early.
 
+- **View the schema in DBeaver:** In **Database Navigator**, expand your MySQL connection → **Databases** (press `F5` if needed) → open `w04_food_prices` → **Tables**. Double-click any table for its **Columns** (types, keys, `NULL`) and **Data** tabs, or right-click `w04_food_prices` → **View Diagram** to see the full ER diagram and join paths.
+
 ---
 
-## Tables & Real Sample Rows
+## Dataset Schema & Column Reference
 
-| Table | Rows | Columns |
-| --- | ---: | --- |
-| `market` | 87 | `market_id` (PK), `market_name`, `province_name`, `district_name`, `latitude`, `longitude` |
-| `commodity` | 19 | `commodity_id` (PK), `commodity_name`, `category_name`, `default_unit` |
-| `food_price` | 19,953 | `price_id` (PK), `price_date`, `market_id` (FK), `commodity_id` (FK), `unit`, `price_flag`, `price_type`, `currency`, `price_khr`, `price_usd` |
+**Foreign-Key Relationships (Join Paths):**
+
+- `food_price.market_id` → `market.market_id`
+- `food_price.commodity_id` → `commodity.commodity_id`
+
+### `market` (87 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `market_id` | `INT` | PK | Unique WFP market ID |
+| `market_name` | `VARCHAR(150)` |  | Market name |
+| `province_name` | `VARCHAR(100)` | NULL | Cambodian province where the market is located; nullable |
+| `district_name` | `VARCHAR(100)` | NULL | District where the market is located; nullable |
+| `latitude` | `DECIMAL(9,6)` | NULL | Market latitude (degrees); nullable |
+| `longitude` | `DECIMAL(9,6)` | NULL | Market longitude (degrees); nullable |
+
+### `commodity` (19 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `commodity_id` | `INT` | PK | Unique WFP commodity ID (e.g., `165` = mixed low-quality rice) |
+| `commodity_name` | `VARCHAR(150)` |  | Commodity description (e.g., `Rice (mixed, low quality)`) |
+| `category_name` | `VARCHAR(100)` | NULL | Food group (e.g., `cereals and tubers`, `oil and fats`); nullable |
+| `default_unit` | `VARCHAR(30)` | NULL | Typical measurement unit (`KG`, `L`, etc.); nullable |
+
+### `food_price` (19,953 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `price_id` | `INT` | PK | Unique price observation ID |
+| `price_date` | `DATE` |  | Survey observation date (`2020-01-15` to `2021-12-15`) |
+| `market_id` | `INT` | FK | Observed market → `market.market_id` |
+| `commodity_id` | `INT` | FK | Observed commodity → `commodity.commodity_id` |
+| `unit` | `VARCHAR(30)` | NULL | Unit for this reading (`KG`, `L`, `5 L`, etc. — never average across different units!) |
+| `price_flag` | `VARCHAR(30)` | NULL | Data source flag (`actual`, `aggregate`, or `actual,aggregate`); nullable |
+| `price_type` | `VARCHAR(30)` | NULL | Market channel (`Retail` or `Wholesale`); nullable |
+| `currency` | `CHAR(3)` | NULL | 3-letter local currency code (`KHR`); nullable |
+| `price_khr` | `DECIMAL(12,2)` | NULL | Observed price in Cambodian Riel (KHR); nullable |
+| `price_usd` | `DECIMAL(10,4)` | NULL | Converted price in US Dollars (USD); nullable |
 
 **Sample rows from `commodity`:**
 

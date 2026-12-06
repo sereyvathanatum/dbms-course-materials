@@ -4,51 +4,51 @@
 
 const db = db.getSiblingDB('w12_olist');
 
-// ===== Part 1: Basics (Tasks 1-5) — Core Practice =====
-// Task 1 · Look up one order by `_id`
+// ===== Part 1 · Staff and product requests (Tasks 1–5, core practice) =====
+// Task 1 · Support lookup by order number
 // TODO
 
-// Task 2 · Delivered orders in Rio de Janeiro (`RJ`)
+// Task 2 · Rio de Janeiro delivery list
 // TODO
 
-// Task 3 · Top 5 orders over 1,000 BRL (`$gt`, `sort`, `limit`)
+// Task 3 · High-value order review
 // TODO
 
-// Task 4 · Canceled or unavailable orders (`$in`)
+// Task 4 · Unfulfilled order queue
 // TODO
 
-// Task 5 · Top 5 five-star orders in São Paulo (`SP`)
+// Task 5 · Five-star orders in São Paulo
 // TODO
 
-// ===== Part 2: Everyday Practice (Tasks 6-10) — Core Practice =====
-// Task 6 · Delivered orders with no `review` object (`$exists: false`)
+// ===== Part 2 · Reports and implementation (Tasks 6–10, core practice) =====
+// Task 6 · Delivered orders with no review
 // TODO
 
-// Task 7 · One-star reviews that have a written comment (`$exists: true`)
+// Task 7 · Written feedback on one-star orders
 // TODO
 
-// Task 8 · Orders with exactly 3 line items (`$size`)
+// Task 8 · Three-item packing queue
 // TODO
 
-// Task 9 · Match two conditions on the *same* array element (`$elemMatch`)
+// Task 9 · Costly item and freight combinations
 // TODO
 
-// Task 10 · Safe `updateOne()` practice (`$set` and `$addToSet`)
+// Task 10 · Mark an order as checked
 // TODO
 
-// ===== Part 3: Fix the Bug (Tasks 11-12) — Core Practice =====
-// Task 11 · Exact subdocument equality returns `0` documents
+// ===== Part 3 · Troubleshooting (Tasks 11–12, core practice) =====
+// Task 11 · Voucher report finds no matching payments
 // TODO
 
-// Task 12 · `{ field: null }` matches missing parent objects too!
+// Task 12 · Review queue includes orders without reviews
 // TODO
 
-// ===== Part 4: Optional Stretch (Tasks 13-15) =====
-// Task 13 · High-installment credit card payments (`$elemMatch`)
+// ===== Part 4 · Optional stretch (Tasks 13–15) =====
+// Task 13 · Long installment plans
 // TODO
 
-// Task 14 · Interstate orders (`RJ` buyer, `SP` seller)
+// Task 14 · São Paulo to Rio de Janeiro orders
 // TODO
 
-// Task 15 · Combine `$set`, `$inc`, and `$unset` in one `updateOne()`
+// Task 15 · Atomic order correction
 // TODO

@@ -4,51 +4,51 @@
 
 USE w05_chinook;
 
--- ===== Part 1: Basics (Tasks 1-5) — Core Practice =====
--- Task 1 · First 10 albums with artist name
+-- ===== Part 1 · Staff and product requests (Tasks 1–5, core practice) =====
+-- Task 1 · AC/DC artist page
 -- TODO
 
--- Task 2 · First 10 tracks with media type
+-- Task 2 · Mobile playback format audit
 -- TODO
 
--- Task 3 · First 10 invoices with customer name
+-- Task 3 · High-value invoice review
 -- TODO
 
--- Task 4 · First 10 tracks with genre name
+-- Task 4 · Genre tags on an album page
 -- TODO
 
--- Task 5 · First 8 tracks in Playlist 1 (3-table join)
+-- Task 5 · Music playlist preview
 -- TODO
 
--- ===== Part 2: Everyday Practice (Tasks 6-10) — Core Practice =====
--- Task 6 · Artists with no albums (`LEFT JOIN ... IS NULL`)
+-- ===== Part 2 · Reports and implementation (Tasks 6–10, core practice) =====
+-- Task 6 · Blank artist pages
 -- TODO
 
--- Task 7 · Track count for every playlist (keep empty playlists)
+-- Task 7 · Playlist inventory
 -- TODO
 
--- Task 8 · Employees and their managers (self-join)
+-- Task 8 · Staff directory
 -- TODO
 
--- Task 9 · Tracks per genre
+-- Task 9 · Catalog depth by genre
 -- TODO
 
--- Task 10 · Unique country list (`UNION`)
+-- Task 10 · Market coverage list
 -- TODO
 
--- ===== Part 3: Fix the Bug (Tasks 11-12) — Core Practice =====
--- Task 11 · `COUNT(*)` turns empty `LEFT JOIN` rows into `1`
+-- ===== Part 3 · Troubleshooting (Tasks 11–12, core practice) =====
+-- Task 11 · Empty playlists show one track
 -- TODO
 
--- Task 12 · `WHERE` filter cancels a `LEFT JOIN`
+-- Task 12 · Playlists disappear from the membership report
 -- TODO
 
--- ===== Part 4: Optional Stretch (Tasks 13-15) =====
--- Task 13 · Top 5 artists by units sold (4-table join)
+-- ===== Part 4 · Optional stretch (Tasks 13–15) =====
+-- Task 13 · Best-selling artists by units
 -- TODO
 
--- Task 14 · Support rep customer count and revenue
+-- Task 14 · Support rep customers and total billed
 -- TODO
 
--- Task 15 · First 10 tracks never sold
+-- Task 15 · Tracks with no recorded sales
 -- TODO

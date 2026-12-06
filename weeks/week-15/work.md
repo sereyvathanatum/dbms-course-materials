@@ -4,31 +4,31 @@ For each item, link the capstone files that show it.
 
 ## Lab 1
 
-Have a teammate set up the project from a fresh clone using only your README.
+Can another team run the project from a fresh clone? Ask a teammate to follow only your README and record anything they could not reproduce.
 
 TODO
 
 ## Lab 2
 
-Show ERD, schema, import script and data source.
+What records and relationships does your project rely on? Show where the data came from and how your import produces the schema in your ERD.
 
 TODO
 
 ## Lab 3
 
-Demo SQL reports, database objects and a parameterized app query.
+Pick a decision or application screen from your project. Demonstrate the SQL report or lookup that supports it, explain the database objects involved, and show a parameterized query used by the app.
 
 TODO
 
 ## Lab 4
 
-Demo MongoDB pipelines and a Redis miss and hit.
+Which application question does your MongoDB pipeline answer, and which request uses Redis? Run the pipeline on your project data and demonstrate the same request before and after the cache is filled.
 
 TODO
 
 ## Lab 5
 
-Submit report, demo outline, contribution log and output; answer questions.
+What would a maintainer need to verify your demo and take over the project? Submit the report, demo outline, contribution log and captured results, then answer questions about your choices.
 
 TODO
 

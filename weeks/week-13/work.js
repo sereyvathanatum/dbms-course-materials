@@ -4,51 +4,51 @@
 
 const db = db.getSiblingDB('w13_f1');
 
-// ===== Part 1: Basics (Tasks 1-5) — Core Practice =====
-// Task 1 · 2024 street-circuit races (`$match`, `$project`, `$sort`)
+// ===== Part 1 · Staff and product requests (Tasks 1–5, core practice) =====
+// Task 1 · Street-circuit calendar
 // TODO
 
-// Task 2 · Races and total laps per season (`$group`, `$sort`)
+// Task 2 · Calendar size and total scheduled laps
 // TODO
 
-// Task 3 · Count races per continent (`$group`, `$sort`)
+// Task 3 · Race coverage by continent
 // TODO
 
-// Task 4 · All 2024 Grand Prix winners (`$match`, `$unwind`, `$match`)
+// Task 4 · 2024 race winners
 // TODO
 
-// Task 5 · Top 5 drivers by 2024 Grand Prix points (`$unwind` + `$group`)
+// Task 5 · 2024 Grand Prix points leaders
 // TODO
 
-// ===== Part 2: Everyday Practice (Tasks 6-10) — Core Practice =====
-// Task 6 · Top 5 circuits by number of turns
+// ===== Part 2 · Reports and implementation (Tasks 6–10, core practice) =====
+// Task 6 · Circuits with the most turns
 // TODO
 
-// Task 7 · Top 5 DNF retirement reasons (2023–2025)
+// Task 7 · Most common retirement reasons
 // TODO
 
-// Task 8 · Constructor total points and average pit stops (2023–2025)
+// Task 8 · Team performance and pit stops
 // TODO
 
-// Task 9 · Join 2024 constructor standings with `constructors` (`$lookup`)
+// Task 9 · Constructor standings with team profiles
 // TODO
 
-// Task 10 · Join 2025 top 5 drivers with `drivers` (`$lookup`)
+// Task 10 · Driver leaders with nationalities
 // TODO
 
-// ===== Part 3: Fix the Bug (Tasks 11-12) — Core Practice =====
-// Task 11 · Summing a parent field after `$unwind` multiplies it by 20!
+// ===== Part 3 · Troubleshooting (Tasks 11–12, core practice) =====
+// Task 11 · Scheduled lap total is inflated
 // TODO
 
-// Task 12 · Forgetting `$unwind` before grouping on an array field
+// Task 12 · Driver participation report groups whole lineups
 // TODO
 
-// ===== Part 4: Optional Stretch (Tasks 13-15) =====
-// Task 13 · Top 5 biggest grid-to-finish gains (`$subtract`)
+// ===== Part 4 · Optional stretch (Tasks 13–15) =====
+// Task 13 · Biggest gains from grid to finish
 // TODO
 
-// Task 14 · Top 5 driver nationalities by total 2023–2025 points
+// Task 14 · Points by driver nationality
 // TODO
 
-// Task 15 · Drivers who raced for multiple constructors (2023–2025)
+// Task 15 · Drivers with multiple constructors
 // TODO

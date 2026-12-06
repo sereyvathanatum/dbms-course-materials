@@ -4,51 +4,51 @@
 
 USE w08_normalization;
 
--- ===== Part 1: Basics (Tasks 1-5) — Core Practice =====
--- Task 1 · Spot the 1NF problem in `raw_movies`
+-- ===== Part 1 · Staff and product requests (Tasks 1–5, core practice) =====
+-- Task 1 · Genre filter migration audit
 -- TODO
 
--- Task 2 · Why `order_id` alone cannot be the primary key
+-- Task 2 · What one export row represents
 -- TODO
 
--- Task 3 · Find multi-item orders (where order & customer info repeats)
+-- Task 3 · Largest multi-item orders
 -- TODO
 
--- Task 4 · Spot seller update anomalies (3NF)
+-- Task 4 · Seller address maintenance
 -- TODO
 
--- Task 5 · Spot category translation redundancy (3NF)
+-- Task 5 · Category translation maintenance
 -- TODO
 
--- ===== Part 2: Everyday Practice (Tasks 6-10) — Core Practice =====
--- Task 6 · 1NF hands-on: one genre per row
+-- ===== Part 2 · Reports and implementation (Tasks 6–10, core practice) =====
+-- Task 6 · Movie genres for the filter
 -- TODO
 
--- Task 7 · 2NF: split `raw_order_lines` into order headers and order items
+-- Task 7 · Separate orders from line items
 -- TODO
 
--- Task 8 · 3NF (Part A): separate customers from orders
+-- Task 8 · Customer location has one owner
 -- TODO
 
--- Task 9 · 3NF (Part B): separate sellers, products, categories, and lines
+-- Task 9 · Separate catalog and seller records from order lines
 -- TODO
 
--- Task 10 · Lossless-join check (rejoin your 6 normalized tables)
+-- Task 10 · Migration reconciliation
 -- TODO
 
--- ===== Part 3: Fix the Bug (Tasks 11-12) — Core Practice =====
--- Task 11 · Lossy join on a non-key column (`customer_city`)
+-- ===== Part 3 · Troubleshooting (Tasks 11–12, core practice) =====
+-- Task 11 · Row count is too high after joining customers
 -- TODO
 
--- Task 12 · Silent row loss when forgetting `order_item_id`
+-- Task 12 · Repeated items disappear from the export
 -- TODO
 
--- ===== Part 4: Optional Stretch (Tasks 13-15) =====
--- Task 13 · Test a functional dependency (`order_id → customer_id`)
+-- ===== Part 4 · Optional stretch (Tasks 13–15) =====
+-- Task 13 · One customer per order
 -- TODO
 
--- Task 14 · Test a transitive dependency (`product_category_pt → product_category_en`)
+-- Task 14 · One English label per category
 -- TODO
 
--- Task 15 · Run a clean business report on your 3NF tables
+-- Task 15 · Order status summary after migration
 -- TODO

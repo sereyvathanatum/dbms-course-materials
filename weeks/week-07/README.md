@@ -4,7 +4,7 @@
 
 - **Course:** FESE304 — Database Management Systems
 - **Topic:** Entity-Relationship (ER) Modelling & Relational Mapping (1:N, M:N associative tables, roles, optionality, composite keys)
-- **Level:** Low-to-Medium (designed for self-study at home)
+- **Level:** Beginner to Medium (designed for self-study at home)
 - **Target Engine & Database:** MySQL 8.4 (`w07_f1`)
 - **Dataset Source & License:** [F1DB Open Source Formula 1 Database (v2026.20.0, 2021–2025 seasons, CC BY 4.0)](https://github.com/f1db/f1db/releases/tag/v2026.20.0)
 
@@ -14,19 +14,144 @@
 2. This week connects **SQL queries** to **ER design**: each task asks you to write a practical query *and* notice how the tables represent a real relationship (1:N, M:N, optional attribute, or composite PK).
 3. Run the **Worked Example**, complete **Core Practice (Tasks 1–12)**, and try **Optional Stretch (Tasks 13–15)** if you finish early.
 
+- **View the schema in DBeaver:** In **Database Navigator**, expand your MySQL connection → **Databases** (press `F5` if needed) → open `w07_f1` → **Tables**. Double-click any table for its **Columns** (types, keys, `NULL`) and **Data** tabs, or right-click `w07_f1` → **View Diagram** to see the full ER diagram and join paths.
+
 ---
 
-## Tables & Real Sample Rows
+## Dataset Schema & Column Reference
 
-| Table | Rows | Key Columns & Relationships |
-| --- | ---: | --- |
-| `country` | 249 | `country_id` (PK), `name`, `continent_id` |
-| `circuit` | 78 | `circuit_id` (PK), `name`, `country_id` (FK → `country`), `length_km`, `turns` |
-| `constructor` | 23 | `constructor_id` (PK), `name`, `full_name`, `country_id` (FK → `country`) |
-| `driver` | 59 | `driver_id` (PK), `name`, `permanent_number` (nullable), `birth_country_id` (FK → `country`), `nationality_country_id` (FK → `country`) |
-| `race` | 114 | `race_id` (PK), `season_year`, `round_number`, `race_date`, `circuit_id` (FK → `circuit`) |
-| `race_result` | 2,279 | `(race_id, position_display_order)` (PK), `position_number` (nullable), `position_text`, `driver_id` (FK), `constructor_id` (FK), `points` |
-| `qualifying_result` | 2,274 | `(race_id, position_display_order)` (PK), `driver_id` (FK), `constructor_id` (FK), `q1_millis`, `q2_millis` (nullable), `q3_millis` (nullable) |
+**Foreign-Key Relationships (Join Paths):**
+
+- `circuit.country_id` → `country.country_id`
+- `constructor.country_id` → `country.country_id`
+- `driver.birth_country_id` → `country.country_id`
+- `driver.nationality_country_id` → `country.country_id`
+- `qualifying_result.constructor_id` → `constructor.constructor_id`
+- `qualifying_result.driver_id` → `driver.driver_id`
+- `qualifying_result.race_id` → `race.race_id`
+- `race.circuit_id` → `circuit.circuit_id`
+- `race_result.constructor_id` → `constructor.constructor_id`
+- `race_result.driver_id` → `driver.driver_id`
+- `race_result.race_id` → `race.race_id`
+
+### `country` (249 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `country_id` | `VARCHAR(64)` | PK | Slug identifier (e.g., `united-kingdom`, `thailand`) |
+| `alpha2_code` | `CHAR(2)` |  | ISO 2-letter country code |
+| `alpha3_code` | `CHAR(3)` |  | ISO 3-letter country code |
+| `name` | `VARCHAR(100)` |  | Country display name |
+| `demonym` | `VARCHAR(100)` | NULL | Nationality adjective (e.g., `British`); nullable |
+| `continent_id` | `VARCHAR(32)` |  | Continent slug (e.g., `europe`, `asia`) |
+
+### `circuit` (78 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `circuit_id` | `VARCHAR(64)` | PK | Unique circuit slug (e.g., `bahrain`, `spielberg`) |
+| `name` | `VARCHAR(100)` |  | Short circuit name (e.g., `Red Bull Ring`) |
+| `full_name` | `VARCHAR(150)` |  | Official full circuit name |
+| `circuit_type` | `VARCHAR(20)` |  | `RACE` (permanent), `STREET`, or `ROAD` |
+| `direction` | `VARCHAR(20)` |  | `CLOCKWISE` or `ANTI_CLOCKWISE` |
+| `place_name` | `VARCHAR(100)` |  | Host city or locality |
+| `country_id` | `VARCHAR(64)` | FK | Host country → `country.country_id` |
+| `latitude` | `DECIMAL(10,6)` |  | Geographic latitude (degrees) |
+| `longitude` | `DECIMAL(10,6)` |  | Geographic longitude (degrees) |
+| `length_km` | `DECIMAL(6,3)` |  | Lap length in kilometers |
+| `turns` | `INT` |  | Number of corners on the circuit |
+
+### `constructor` (23 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `constructor_id` | `VARCHAR(64)` | PK | Unique team slug (e.g., `ferrari`, `mclaren`) |
+| `name` | `VARCHAR(100)` |  | Short constructor name |
+| `full_name` | `VARCHAR(150)` |  | Official full constructor name |
+| `country_id` | `VARCHAR(64)` | FK | Base country → `country.country_id` |
+| `total_championship_wins` | `INT` |  | Career F1 championship titles |
+| `total_race_entries` | `INT` |  | Career Grand Prix entries |
+| `total_race_wins` | `INT` |  | Career Grand Prix victories |
+| `total_podiums` | `INT` |  | Career podium finishes |
+
+### `driver` (59 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `driver_id` | `VARCHAR(64)` | PK | Unique driver slug (e.g., `lewis-hamilton`) |
+| `name` | `VARCHAR(100)` |  | Full driver display name |
+| `first_name` | `VARCHAR(64)` |  | Given name |
+| `last_name` | `VARCHAR(64)` |  | Surname |
+| `abbreviation` | `CHAR(3)` |  | 3-letter broadcast timing code (e.g., `HAM`, `VER`) |
+| `permanent_number` | `INT` | NULL | Permanent car number (`NULL` for reserve/unassigned drivers) |
+| `gender` | `VARCHAR(16)` |  | Recorded gender |
+| `date_of_birth` | `DATE` |  | Date of birth |
+| `place_of_birth` | `VARCHAR(100)` | NULL | Birthplace city; nullable |
+| `birth_country_id` | `VARCHAR(64)` | FK | Country of birth → `country.country_id` |
+| `nationality_country_id` | `VARCHAR(64)` | FK | Sporting racing nationality → `country.country_id` |
+| `total_championship_wins` | `INT` |  | Career F1 championship titles |
+| `total_race_starts` | `INT` |  | Career Grand Prix starts |
+| `total_race_wins` | `INT` |  | Career Grand Prix victories |
+| `total_podiums` | `INT` |  | Career podium finishes |
+
+### `race` (114 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `race_id` | `INT` | PK | Unique Grand Prix ID |
+| `season_year` | `INT` |  | Championship season (`2021`–`2025`) |
+| `round_number` | `INT` |  | Round order within the season (`1, 2, ...`) |
+| `race_date` | `DATE` |  | Grand Prix race day |
+| `official_name` | `VARCHAR(160)` |  | Official Grand Prix title |
+| `qualifying_format` | `VARCHAR(32)` |  | Qualifying session format (`KNOCKOUT` or `SPRINT_RACE`) |
+| `circuit_id` | `VARCHAR(64)` | FK | Host circuit → `circuit.circuit_id` |
+| `course_length_km` | `DECIMAL(6,3)` |  | Single lap length in km for this race |
+| `turns` | `INT` |  | Corner count for this race |
+| `laps` | `INT` |  | Scheduled race lap count |
+| `distance_km` | `DECIMAL(8,3)` |  | Total scheduled race distance in km |
+
+### `race_result` (2,279 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `race_id` | `INT` | PK, FK | Grand Prix → `race.race_id` (composite PK part 1) |
+| `position_display_order` | `INT` | PK | Always-present classification order `1..20` (composite PK part 2) |
+| `position_number` | `INT` | NULL | Numeric finish rank (`NULL` for DNF/DSQ/DNS) |
+| `position_text` | `VARCHAR(16)` |  | Display finish (`1`..`20`, `DNF`, `DSQ`, `DNS`) |
+| `driver_number` | `VARCHAR(10)` |  | Car number worn in this race |
+| `driver_id` | `VARCHAR(64)` | FK | Driver → `driver.driver_id` |
+| `constructor_id` | `VARCHAR(64)` | FK | Team for this entry → `constructor.constructor_id` |
+| `laps` | `INT` | NULL | Laps completed; nullable |
+| `finish_time` | `VARCHAR(32)` | NULL | Formatted race finish time; nullable |
+| `time_millis` | `BIGINT` | NULL | Total finish time in milliseconds; nullable |
+| `gap` | `VARCHAR(32)` | NULL | Time gap behind race winner; nullable |
+| `reason_retired` | `VARCHAR(120)` | NULL | Recorded reason for a retirement, non-start or disqualification; also present on some classified finishes; nullable |
+| `points` | `DECIMAL(5,2)` |  | Grand Prix championship points scored |
+| `pole_position` | `TINYINT(1)` |  | `1` if started from pole, else `0` |
+| `grid_position_number` | `INT` | NULL | Starting grid slot; nullable |
+| `positions_gained` | `INT` | NULL | Grid-to-finish change; nullable |
+| `pit_stops` | `INT` | NULL | Number of pit stops; nullable |
+| `fastest_lap` | `TINYINT(1)` |  | `1` if set race fastest lap, else `0` |
+| `driver_of_the_day` | `TINYINT(1)` |  | `1` if voted Driver of the Day, else `0` |
+
+### `qualifying_result` (2,274 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `race_id` | `INT` | PK, FK | Grand Prix → `race.race_id` (composite PK part 1) |
+| `position_display_order` | `INT` | PK | Qualifying rank `1..20` (composite PK part 2) |
+| `position_number` | `INT` | NULL | Numeric qualifying rank (`NULL` if no time set / DSQ) |
+| `position_text` | `VARCHAR(16)` |  | Display qualifying position (`1`..`20`, `NC`, `DSQ`) |
+| `driver_number` | `VARCHAR(10)` |  | Car number worn in this race |
+| `driver_id` | `VARCHAR(64)` | FK | Driver → `driver.driver_id` |
+| `constructor_id` | `VARCHAR(64)` | FK | Team → `constructor.constructor_id` |
+| `q1_time` | `VARCHAR(32)` | NULL | Formatted Q1 lap time; nullable |
+| `q1_millis` | `INT` | NULL | Fastest Q1 lap in milliseconds; nullable |
+| `q2_time` | `VARCHAR(32)` | NULL | Formatted Q2 lap time; nullable |
+| `q2_millis` | `INT` | NULL | Fastest recorded Q2 lap in ms (`NULL` means no Q2 time is recorded) |
+| `q3_time` | `VARCHAR(32)` | NULL | Formatted Q3 lap time; nullable |
+| `q3_millis` | `INT` | NULL | Fastest recorded Q3 lap in ms (`NULL` means no Q3 time is recorded) |
+| `laps` | `INT` | NULL | Laps completed; nullable |
 
 **Sample rows from `driver`:**
 
@@ -44,9 +169,9 @@
 
 ---
 
-## Worked Example (Try This First!)
+## Worked example
 
-Inspect the columns and keys of the `race_result` associative table:
+The results feed needs to know which fields its database uses to identify a classification entry. Inspect the table definition and look for the fields marked as part of the primary key.
 
 ```sql
 DESCRIBE race_result;
@@ -58,153 +183,135 @@ Notice `race_id` and `position_display_order` both have `Key = PRI` (a composite
 
 ---
 
-## Part 1: Basics — 1:N Relationships, Keys & Optional Attributes (Tasks 1–5) — Core Practice
+Start by deciding what one result row represents and which columns, filters and sort order the request needs. Use the schema above to choose the tables and join columns. When a task asks you to explain something, write a short SQL comment above your query in `work.sql`. Check the expected result after you have written and run your own query.
 
-### Task 1 · 1:N (`circuit` → `race`): First 5 rounds of 2021
-Join `race` and `circuit` to show `round_number`, `race_date`, and circuit `name` for `season_year = 2021` (first 5 rounds, sorted by `round_number`).
-*Think:* Why does `circuit_id` live on `race` instead of putting `race_id` on `circuit`?
+## Part 1 · Staff and product requests (Tasks 1–5, core practice)
 
-> **Verification:** Expected `5` rows | First row: `(1, 2021-03-28, Bahrain)`
+### Task 1 · Season-opening broadcast schedule
 
-### Task 2 · 1:N (`country` → `circuit`): Host countries
-Join `circuit` and `country` to show `country_id`, country `name`, `circuit_id`, and circuit `name` for the first 6 circuits sorted by `circuit_id`.
+What should the calendar graphic show for the opening five rounds of 2021? Include round, race date and circuit name in round order. Explain which table should hold the circuit reference when the same circuit hosts multiple races.
 
-> **Verification:** Expected `6` rows | First row: `(australia, Australia, adelaide, Adelaide)`
+> **Self-check** · Expected `5` rows | First row: `(1, 2021-03-28, Bahrain)`
 
-### Task 3 · Surrogate PK vs natural alternate key
-Show `race_id`, `season_year`, and `round_number` for the first 5 races sorted by `season_year`, then `round_number`.
-*Think:* `race_id` is the Primary Key, while `(season_year, round_number)` is also unique (an alternate key).
+### Task 2 · Circuit guide by host country
 
-> **Verification:** Expected `5` rows | First row: `(1036, 2021, 1)`
+The track guide needs both the circuit and its host country. Preview the first six circuits by circuit ID, showing country ID and name followed by circuit ID and name.
 
-### Task 4 · Optional attribute (`NULL`)
-Show `driver_id`, `name`, and `permanent_number` for drivers whose `permanent_number` is `NULL`, sorted by `driver_id`.
+> **Self-check** · Expected `6` rows | First row: `(australia, Australia, adelaide, Adelaide)`
 
-> **Verification:** Expected `31` rows | First row: `(alexander-dunne, Alexander Dunne, NULL)`
+### Task 3 · Race identifiers across feeds
 
-### Task 5 · Two foreign-key roles to the same table
-A driver can be born in one country and race under another nationality! Join `driver` to `country` **twice** (using two `LEFT JOIN`s with aliases `b` and `n`) to show `driver_id`, `birth_country`, and `nationality_country` for the first 5 drivers by `driver_id`.
+The schedule feed identifies races by season and round. Show race ID, season and round for the first five races in season and round order. Explain why the feed’s two fields can identify a race together.
+
+> **Self-check** · Expected `5` rows | First row: `(1036, 2021, 1)`
+
+### Task 4 · Driver cards without a number
+
+Which driver cards need to handle a missing permanent number? Give the graphics team the driver ID, name and permanent number field for these drivers, ordered by driver ID.
+
+> **Self-check** · Expected `31` rows | First row: `(alexander-dunne, Alexander Dunne, NULL)`
+
+### Task 5 · Birth country and sporting nationality
+
+The driver profile has separate fields for country of birth and sporting nationality. Show driver ID, birth country name and sporting nationality name for the first five drivers by ID.
 
 <details>
 <summary>Hint</summary>
-`LEFT JOIN country AS b ON b.country_id = d.birth_country_id LEFT JOIN country AS n ON n.country_id = d.nationality_country_id`
+Birth and nationality are two different relationships to the same country table.
 </details>
 
-> **Verification:** Expected `5` rows | First row: `(alexander-albon, United Kingdom, Thailand)`
+> **Self-check** · Expected `5` rows | First row: `(alexander-albon, United Kingdom, Thailand)`
 
 ---
 
-## Part 2: Everyday Practice — Associative (M:N) Tables & Participation (Tasks 6–10) — Core Practice
+## Part 2 · Reports and implementation (Tasks 6–10, core practice)
 
-### Task 6 · Associative table in action (`race_result`)
-Show the full finishing order for 2021 Round 1 (`season_year = 2021 AND round_number = 1`): return `position_display_order`, `position_text`, driver `name`, and constructor `name`, sorted by `position_display_order`.
+### Task 6 · Bahrain race classification
 
-<details>
-<summary>Hint</summary>
-Join `race_result` to `race`, `driver`, and `constructor`.
-</details>
+What should appear on the full results graphic for the opening round of 2021? Show display order, classification text, driver name and constructor name, in display order.
 
-> **Verification:** Expected `20` rows | First row: `(1, 1, Lewis Hamilton, Mercedes)`
+> **Self-check** · Expected `20` rows | First row: `(1, 1, Lewis Hamilton, Mercedes)`
 
-### Task 7 · Many-to-many over time (driver–constructor)
-One driver can drive for different teams across seasons. For `driver_id = 'carlos-sainz-jr'`, group `race_result` (joined with `race`) by `constructor_id` to show `constructor_id`, `MIN(season_year)`, `MAX(season_year)`, and race entry count. Sort by `constructor_id`.
+### Task 7 · Carlos Sainz Jr.’s team history
 
-<details>
-<summary>Hint</summary>
-Join `race_result` to `race` on `race_id`, filter `WHERE rr.driver_id = 'carlos-sainz-jr'`, and `GROUP BY rr.constructor_id`.
-</details>
+Which constructors did Carlos Sainz Jr. (`carlos-sainz-jr`) race for in the archived seasons? For each constructor, show its ID, his first and last seasons with it, and his race entry count. Sort by constructor ID.
 
-> **Verification:** Expected `2` rows | First row: `(ferrari, 2021, 2024, 89)`
+> **Self-check** · Expected `2` rows | First row: `(ferrari, 2021, 2024, 89)`
 
-### Task 8 · Zero participation (`0..N` countries with no circuit)
-Use `LEFT JOIN` from `country` to `circuit` to find the first 8 countries (`country_id`, `name`) that have zero circuits in the dataset, ordered by `country_id`.
+### Task 8 · Gaps in circuit coverage
 
-<details>
-<summary>Hint</summary>
-`FROM country co LEFT JOIN circuit ci ON ci.country_id = co.country_id WHERE ci.circuit_id IS NULL`
-</details>
+Which countries in the reference list have no circuit in this dataset? Give the archive team the first eight such countries by country ID. Show country ID and country name.
 
-> **Verification:** Expected `8` rows | First row: `(afghanistan, Afghanistan)`
+> **Self-check** · Expected `8` rows | First row: `(afghanistan, Afghanistan)`
 
-### Task 9 · Why `(race_id, constructor_id)` cannot be a primary key
-For 2021 Round 1, show `race_id`, `constructor_id`, and how many rows each constructor has in `race_result`, sorted by `constructor_id`. Notice every team enters `2` cars!
+### Task 9 · Constructor entries at Bahrain
 
-<details>
-<summary>Hint</summary>
-Join `race_result` and `race`, filter for 2021 Round 1, and `GROUP BY rr.race_id, rr.constructor_id`.
-</details>
+How many entries did each constructor have in 2021 round 1? Show race ID, constructor ID and entry count in constructor ID order. Explain what the report says about using race ID and constructor ID alone to identify a result.
 
-> **Verification:** Expected `10` rows | First row: `(1036, alfa-romeo, 2)`
+> **Self-check** · Expected `10` rows | First row: `(1036, alfa-romeo, 2)`
 
-### Task 10 · Optional knockout attributes (`q1_millis` vs `q2_millis`)
-Drivers knocked out in Q1 never record a Q2 time (`q2_millis IS NULL`). Show `race_id`, `driver_id`, `q1_millis`, and `q2_millis` for the first 6 qualifying rows where `q1_millis IS NOT NULL AND q2_millis IS NULL`, sorted by `race_id`, then `position_display_order`.
+### Task 10 · Qualifying records with no Q2 time
 
-<details>
-<summary>Hint</summary>
-Query `qualifying_result` directly with `WHERE q1_millis IS NOT NULL AND q2_millis IS NULL`.
-</details>
+Which drivers recorded a Q1 time but have no Q2 time in the qualifying archive? Show race ID, driver ID, Q1 time in milliseconds and Q2 time in milliseconds for the first six records, ordered by race ID and qualifying display order.
 
-> **Verification:** Expected `6` rows | First row: `(1036, esteban-ocon, 91724, NULL)`
+> **Self-check** · Expected `6` rows | First row: `(1036, esteban-ocon, 91724, NULL)`
 
 ---
 
-## Part 3: Fix the Bug (Tasks 11–12) — Core Practice
+## Part 3 · Schema design review (Tasks 11–12, core practice)
 
-### Task 11 · Putting `race_id` directly on `driver`
-A beginner’s draft ERD puts a single `race_id` column inside `driver`. That would only let each driver participate in **one** race! Because driver–race is many-to-many, F1DB uses the associative table `race_result`. Prove that Lewis Hamilton has many races by listing his first 5 rows (`race_id`, `constructor_id`, `points`) from `race_result` for `driver_id = 'lewis-hamilton'`, ordered by `race_id`.
+### Task 11 · Driver history in a draft schema
 
-<details>
-<summary>Hint</summary>
-`SELECT race_id, constructor_id, points FROM race_result WHERE driver_id = 'lewis-hamilton' ORDER BY race_id LIMIT 5;`
-</details>
-
-> **Verification:** Expected `5` rows | First row: `(1036, mercedes, 25.00)`
-
-### Task 12 · Using a nullable column (`position_number`) as a Primary Key
-Another draft ERD tries to make `(race_id, position_number)` the primary key of `race_result`. Prove why that fails by counting total rows, rows with a non-NULL `position_number`, and rows where `position_number` is `NULL` (DNFs / disqualifications — a PK can never be `NULL`!).
+A draft design adds a single race ID column to the driver table. Would that support Lewis Hamilton’s (`lewis-hamilton`) race history? Show his first five entries by race ID with race ID, constructor ID and points. Explain how your design would store them.
 
 <details>
 <summary>Hint</summary>
-`SELECT COUNT(*), COUNT(position_number), COUNT(*) - COUNT(position_number) FROM race_result;`
+Check how many separate results your design needs to associate with one driver.
 </details>
 
-> **Verification:** Expected `1` row | First row: `(2279, 2009, 270)`
+> **Self-check** · Expected `5` rows | First row: `(1036, mercedes, 25.00)`
+
+### Task 12 · Results missing a numeric finishing position
+
+A draft design proposes race ID plus numeric finishing position as the primary key of `race_result`. Could it identify every stored result? Return a single row with the total results, results with a numeric position and results without one. Explain whether the proposal can serve as a primary key.
+
+<details>
+<summary>Hint</summary>
+Check what a primary key requires of every one of its columns.
+</details>
+
+> **Self-check** · Expected `1` row | First row: `(2279, 2009, 270)`
 
 ---
 
-## Part 4: Optional Stretch (Tasks 13–15) — Try If You Finish Early
+## Part 4 · Optional stretch (Tasks 13–15)
 
-### Task 13 · Circuits reused across multiple races
-Show `circuit_id`, `name`, and `COUNT(r.race_id)` as `race_count` for circuits that hosted at least `2` races in 2021–2025. Sort by `race_count` descending, then `circuit_id`.
+### Task 13 · Repeat race venues
 
-<details>
-<summary>Hint</summary>
-Join `circuit` and `race`, `GROUP BY c.circuit_id, c.name`, and filter with `HAVING COUNT(r.race_id) >= 2`.
-</details>
+Which circuits hosted at least two races in the 2021–2025 archive? Show circuit ID, circuit name and race count, ordered by count descending, then circuit ID.
 
-> **Verification:** Expected `25` rows | First row: `(spielberg, Red Bull Ring, 6)`
+> **Self-check** · Expected `25` rows | First row: `(spielberg, Red Bull Ring, 6)`
 
-### Task 14 · Drivers with different birth and nationality countries
-Show `driver_id`, `birth_country`, and `nationality_country` for drivers where `birth_country_id <> nationality_country_id`, ordered by `driver_id`.
+### Task 14 · Driver bios with different countries
 
-<details>
-<summary>Hint</summary>
-Reuse your Task 5 query with `INNER JOIN`s and add `WHERE d.birth_country_id <> d.nationality_country_id`.
-</details>
+Which drivers have a recorded sporting nationality that differs from their recorded birth country? Show driver ID, birth country name and sporting nationality name, ordered by driver ID.
 
-> **Verification:** Expected `4` rows | First row: `(alexander-albon, United Kingdom, Thailand)`
+> **Self-check** · Expected `4` rows | First row: `(alexander-albon, United Kingdom, Thailand)`
 
-### Task 15 · Match qualifying and race results by `(race_id, driver_id)`
-For 2021 Round 1, join `qualifying_result` to `race_result` (using `LEFT JOIN` on both `race_id` and `driver_id`) to show `driver_id`, qualifying `position_display_order`, and race `position_display_order`, sorted by qualifying position.
+### Task 15 · Qualifying and race positions side by side
 
-*(Bonus on paper: sketch `Table circuit` and `Table race` in DBML with `circuit_id [pk]`, `race_id [pk]`, and `circuit_id [not null, ref: > circuit.circuit_id]`.)*
+The broadcast recap needs qualifying and race display positions for each qualifier in 2021 round 1. Show driver ID, qualifying display position and race display position, in qualifying order. Keep qualifiers even if their race result is missing.
 
 <details>
 <summary>Hint</summary>
-`LEFT JOIN race_result AS rr ON rr.race_id = q.race_id AND rr.driver_id = q.driver_id`
+Check which two fields the qualifying and race records share.
 </details>
 
-> **Verification:** Expected `20` rows | First row: `(max-verstappen, 1, 2)`
+> **Self-check** · Expected `20` rows | First row: `(max-verstappen, 1, 2)`
+
+### Optional ER sketch
+
+Use [schema.dbml](schema.dbml) to show the keys for `circuit` and `race` and the required circuit reference on each race.
 
 ---
 
