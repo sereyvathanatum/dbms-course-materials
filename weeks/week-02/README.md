@@ -14,14 +14,36 @@
 2. Keep `w02_meteorites` read-only. Create all your practice tables inside `student_work` (run `CREATE DATABASE IF NOT EXISTS student_work;` once if needed).
 3. Start with the **Worked Example**, complete **Core Practice (Tasks 1–12)**, and try **Optional Stretch (Tasks 13–15)** if you finish early.
 
+- **View the schema in DBeaver:** In **Database Navigator**, expand your MySQL connection → **Databases** (press `F5` if needed) → open `w02_meteorites` → **Tables**. Double-click any table for its **Columns** (types, keys, `NULL`) and **Data** tabs, or right-click `w02_meteorites` → **View Diagram** to see the full ER diagram and join paths.
+
 ---
 
-## Tables & Real Sample Rows
+## Dataset Schema & Column Reference
 
-| Table | Rows | Columns |
-| --- | ---: | --- |
-| `meteorite_class` | 176 | `class_code` (PK), `specimen_count` |
-| `meteorite_landing` | 3,007 | `meteorite_id` (PK), `name`, `name_type`, `class_code` (FK → `meteorite_class`), `mass_g`, `fall_status`, `landing_year`, `latitude`, `longitude` |
+**Foreign-Key Relationships (Join Paths):**
+
+- `meteorite_landing.class_code` → `meteorite_class.class_code`
+
+### `meteorite_class` (176 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `class_code` | `VARCHAR(50)` | PK | Meteorite composition class code (e.g., `L5`, `H6`) |
+| `specimen_count` | `INT` |  | Number of specimens in this class in the dataset |
+
+### `meteorite_landing` (3,007 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `meteorite_id` | `INT` | PK | Unique NASA meteorite record ID |
+| `name` | `VARCHAR(150)` |  | Official meteorite name (e.g., `Aachen`) |
+| `name_type` | `VARCHAR(20)` | NULL | Meteorite name validity flag (`Valid` in this extract); nullable |
+| `class_code` | `VARCHAR(50)` | FK (NULL) | Composition class → `meteorite_class.class_code`; nullable |
+| `mass_g` | `DECIMAL(12,2)` | NULL | Recorded mass in grams; nullable |
+| `fall_status` | `VARCHAR(10)` |  | `Fell` (observed falling) or `Found` (discovered later) |
+| `landing_year` | `INT` | NULL | Year meteorite fell or was found; nullable |
+| `latitude` | `DECIMAL(9,6)` | NULL | Landing site latitude (degrees); nullable |
+| `longitude` | `DECIMAL(9,6)` | NULL | Landing site longitude (degrees); nullable |
 
 **Sample rows from `meteorite_landing`:**
 

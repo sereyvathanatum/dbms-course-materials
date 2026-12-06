@@ -4,51 +4,51 @@
 
 USE w10_sakila;
 
--- ===== Part 1: Basics (Tasks 1-5) — Core Practice =====
--- Task 1 · Query a built-in reporting view (`sales_by_store`)
+-- ===== Part 1 · Staff and product requests (Tasks 1–5, core practice) =====
+-- Task 1 · Store sales for management
 -- TODO
 
--- Task 2 · Top 5 film categories from `sales_by_film_category`
+-- Task 2 · Best-performing film categories
 -- TODO
 
--- Task 3 · Inspect indexes on `rental`
+-- Task 3 · Rental index inventory
 -- TODO
 
--- Task 4 · Read an `EXPLAIN` plan for a date range
+-- Task 4 · Daily rental export plan
 -- TODO
 
--- Task 5 · Read an `EXPLAIN` plan for a foreign-key lookup
+-- Task 5 · Customer billing lookup plan
 -- TODO
 
--- ===== Part 2: Everyday Practice (Tasks 6-10) — Core Practice =====
--- Task 6 · Create a store inventory view
+-- ===== Part 2 · Reports and implementation (Tasks 6–10, core practice) =====
+-- Task 6 · Reusable inventory summary
 -- TODO
 
--- Task 7 · Create a top-customers view
+-- Task 7 · Customer spend for the retention team
 -- TODO
 
--- Task 8 · Create and `CALL` a stored procedure
+-- Task 8 · Payment summary for the support desk
 -- TODO
 
--- Task 9 · Watch an index turn a full scan (`ALL`) into a fast lookup (`ref`)
+-- Task 9 · Index for the film rating filter
 -- TODO
 
--- Task 10 · Practice an atomic transaction (`START TRANSACTION` + `ROLLBACK`)
+-- Task 10 · Canceling an unconfirmed rental review
 -- TODO
 
--- ===== Part 3: Fix the Bug (Tasks 11-12) — Core Practice =====
--- Task 11 · Wrapping an indexed column in a function defeats the index
+-- ===== Part 3 · Troubleshooting (Tasks 11–12, core practice) =====
+-- Task 11 · Monthly rental export scans too many rows
 -- TODO
 
--- Task 12 · Leading wildcard (`'%SON%'`) vs prefix (`'G%'`) on an indexed column
+-- Task 12 · Slow actor search
 -- TODO
 
--- ===== Part 4: Optional Stretch (Tasks 13-15) =====
--- Task 13 · `AFTER INSERT` audit trigger inside a transaction
+-- ===== Part 4 · Optional stretch (Tasks 13–15) =====
+-- Task 13 · Audit trail for a canceled review
 -- TODO
 
--- Task 14 · Partial rollback with `SAVEPOINT`
+-- Task 14 · Undo only the later reviews
 -- TODO
 
--- Task 15 · Check permissions & least-privilege design
+-- Task 15 · Read-only access for a reporting app
 -- TODO

@@ -4,7 +4,7 @@
 
 - **Course:** FESE304 — Database Management Systems
 - **Topic:** Views, Indexes & `EXPLAIN`, Stored Procedures, Triggers, Transactions & Permissions
-- **Level:** Low-to-Medium (designed for self-study at home)
+- **Level:** Beginner to Medium (designed for self-study at home)
 - **Target Engine & Database:** MySQL 8.4 (`w10_sakila`, with your own views, procedures, indexes, and scratch tables in `student_work`)
 - **Dataset Source & License:** [Oracle / MySQL Official Sakila Sample Database 1.5 (New BSD License)](https://dev.mysql.com/doc/sakila/en/sakila-license.html)
 
@@ -12,23 +12,135 @@
 
 1. Run `weeks/week-10/dataset.sql` in DBeaver ([import guide](../../setup/DBEAVER-IMPORT-GUIDE.md)) (`Alt+X`) to create `w10_sakila` (16 tables, 7 built-in views, 16,044 rentals & payments), then refresh (`F5`).
 2. Create all your own views, procedures, triggers, and scratch tables inside `student_work`.
-3. For `EXPLAIN` tasks, just run `EXPLAIN SELECT ...` in DBeaver and read the **`type`**, **`key`**, and **`rows`** columns in the result grid — no JSON parsing needed!
-4. Complete **Core Practice (Tasks 1–12)** first; try **Optional Stretch (Tasks 13–15)** if you finish early.
+3. For execution-plan tasks, read the **`type`**, **`key`** and **`rows`** columns in the DBeaver result grid.
+4. Run the **Worked Example**, complete **Core Practice (Tasks 1–12)**, and try **Optional Stretch (Tasks 13–15)** if you finish early.
+
+- **View the schema in DBeaver:** In **Database Navigator**, expand your MySQL connection → **Databases** (press `F5` if needed) → open `w10_sakila` → **Tables**. Double-click any table for its **Columns** (types, keys, `NULL`) and **Data** tabs, or right-click `w10_sakila` → **View Diagram** to see the full ER diagram and join paths.
 
 ---
 
-## Key Tables & Built-In Views
+## Dataset Schema & Column Reference
 
-| Object | Rows | Type & Key Columns |
+**Foreign-Key Relationships (Join Paths):**
+
+- `address.city_id` → `city.city_id`
+- `city.country_id` → `country.country_id`
+- `customer.address_id` → `address.address_id`
+- `customer.store_id` → `store.store_id`
+- `film.language_id` → `language.language_id`
+- `film.original_language_id` → `language.language_id`
+- `film_actor.actor_id` → `actor.actor_id`
+- `film_actor.film_id` → `film.film_id`
+- `film_category.category_id` → `category.category_id`
+- `film_category.film_id` → `film.film_id`
+- `inventory.store_id` → `store.store_id`
+- `inventory.film_id` → `film.film_id`
+- `payment.customer_id` → `customer.customer_id`
+- `payment.rental_id` → `rental.rental_id`
+- `payment.staff_id` → `staff.staff_id`
+- `rental.customer_id` → `customer.customer_id`
+- `rental.inventory_id` → `inventory.inventory_id`
+- `rental.staff_id` → `staff.staff_id`
+- `staff.address_id` → `address.address_id`
+- `staff.store_id` → `store.store_id`
+- `store.address_id` → `address.address_id`
+- `store.manager_staff_id` → `staff.staff_id`
+
+### `actor` (200 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `actor_id` | `SMALLINT UNSIGNED` | PK | Unique actor ID |
+| `first_name` | `VARCHAR(45)` |  | Actor first name (uppercase) |
+| `last_name` | `VARCHAR(45)` |  | Actor surname (indexed by `idx_actor_last_name`) |
+| `last_update` | `TIMESTAMP` |  | Last modification timestamp |
+
+### `film` (1,000 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `film_id` | `SMALLINT UNSIGNED` | PK | Unique film ID |
+| `title` | `VARCHAR(128)` |  | Film title (indexed) |
+| `description` | `TEXT` | NULL | Plot synopsis; nullable |
+| `release_year` | `YEAR` | NULL | 4-digit release year; nullable |
+| `language_id` | `TINYINT UNSIGNED` | FK | Spoken language → `language.language_id` |
+| `original_language_id` | `TINYINT UNSIGNED` | FK (NULL) | Original language → `language.language_id`; nullable |
+| `rental_duration` | `TINYINT UNSIGNED` |  | Standard rental period in days |
+| `rental_rate` | `DECIMAL(4,2)` |  | Rental fee in USD |
+| `length` | `SMALLINT UNSIGNED` | NULL | Runtime in minutes; nullable |
+| `replacement_cost` | `DECIMAL(5,2)` |  | Lost-disc replacement fee in USD |
+| `rating` | `ENUM('G','PG','PG-13','R','NC-17')` | NULL | MPAA rating (`G`, `PG`, `PG-13`, `R`, `NC-17`); nullable |
+| `special_features` | `SET('Trailers','Commentaries','Deleted Scenes','Behind the Scenes')` | NULL | DVD extras set; nullable |
+| `last_update` | `TIMESTAMP` |  | Last modification timestamp |
+
+### `inventory` (4,581 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `inventory_id` | `MEDIUMINT UNSIGNED` | PK | Unique physical DVD copy ID |
+| `film_id` | `SMALLINT UNSIGNED` | FK | Film title on this disc → `film.film_id` |
+| `store_id` | `TINYINT UNSIGNED` | FK | Store holding this copy → `store.store_id` |
+| `last_update` | `TIMESTAMP` |  | Last modification timestamp |
+
+### `customer` (599 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `customer_id` | `SMALLINT UNSIGNED` | PK | Unique customer ID |
+| `store_id` | `TINYINT UNSIGNED` | FK | Home rental store → `store.store_id` |
+| `first_name` | `VARCHAR(45)` |  | Customer first name |
+| `last_name` | `VARCHAR(45)` |  | Customer last name (indexed) |
+| `email` | `VARCHAR(50)` | NULL | Customer email; nullable |
+| `address_id` | `SMALLINT UNSIGNED` | FK | Street address → `address.address_id` |
+| `active` | `TINYINT(1)` |  | `1` = active account, `0` = inactive |
+| `create_date` | `DATETIME` |  | Account signup timestamp |
+| `last_update` | `TIMESTAMP` | NULL | Last modification timestamp |
+
+### `rental` (16,044 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `rental_id` | `INT` | PK | Unique rental checkout ID |
+| `rental_date` | `DATETIME` |  | Checkout timestamp (indexed by `rental_date`) |
+| `inventory_id` | `MEDIUMINT UNSIGNED` | FK | Checked-out copy → `inventory.inventory_id` |
+| `customer_id` | `SMALLINT UNSIGNED` | FK | Renting customer → `customer.customer_id` |
+| `return_date` | `DATETIME` | NULL | Return timestamp (`NULL` if still checked out) |
+| `staff_id` | `TINYINT UNSIGNED` | FK | Clerk who processed checkout → `staff.staff_id` |
+| `last_update` | `TIMESTAMP` |  | Last modification timestamp |
+
+### `payment` (16,044 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `payment_id` | `SMALLINT UNSIGNED` | PK | Unique payment receipt ID |
+| `customer_id` | `SMALLINT UNSIGNED` | FK | Paying customer → `customer.customer_id` (indexed) |
+| `staff_id` | `TINYINT UNSIGNED` | FK | Clerk who took payment → `staff.staff_id` |
+| `rental_id` | `INT` | FK (NULL) | Associated rental → `rental.rental_id`; nullable |
+| `amount` | `DECIMAL(5,2)` |  | Payment amount in USD |
+| `payment_date` | `DATETIME` |  | Payment timestamp |
+| `last_update` | `TIMESTAMP` | NULL | Last modification timestamp |
+
+### Additional Reference Tables & Built-In Views (`w10_sakila`)
+
+| Object | Rows | Columns |
 | --- | ---: | --- |
-| `actor` | 200 | Table: `actor_id` (PK), `first_name`, `last_name` (indexed by `idx_actor_last_name`) |
-| `film` | 1,000 | Table: `film_id` (PK), `title`, `rating`, `rental_rate`, `length` |
-| `inventory` | 4,581 | Table: `inventory_id` (PK), `film_id` (FK), `store_id` (FK) |
-| `customer` | 599 | Table: `customer_id` (PK), `store_id` (FK), `first_name`, `last_name`, `email` |
-| `rental` | 16,044 | Table: `rental_id` (PK), `rental_date` (indexed by `rental_date`), `inventory_id` (FK), `customer_id` (FK) |
-| `payment` | 16,044 | Table: `payment_id` (PK), `customer_id` (FK, indexed by `idx_fk_customer_id`), `amount`, `payment_date` |
-| `sales_by_store` | 2 | Built-in View: `store`, `manager`, `total_sales` |
-| `sales_by_film_category` | 16 | Built-in View: `category`, `total_sales` |
+| `address` (table) | 603 | `address_id`, `address`, `address2`, `district`, `city_id`, `postal_code`, `phone`, `location` |
+| `category` (table) | 16 | `category_id`, `name` |
+| `city` (table) | 600 | `city_id`, `city`, `country_id` |
+| `country` (table) | 109 | `country_id`, `country` |
+| `film_actor` (table) | 5,462 | `actor_id`, `film_id` |
+| `film_category` (table) | 1,000 | `film_id`, `category_id` |
+| `film_text` (table) | 1,000 | `film_id`, `title`, `description` |
+| `language` (table) | 6 | `language_id`, `name` |
+| `staff` (table) | 2 | `staff_id`, `first_name`, `last_name`, `address_id`, `picture`, `email`, `store_id`, `active`, `username`, `password` |
+| `store` (table) | 2 | `store_id`, `manager_staff_id`, `address_id` |
+| `actor_info` (view) | 200 | `actor_id`, `first_name`, `last_name`, `film_info` |
+| `customer_list` (view) | 599 | `ID`, `name`, `address`, `zip code`, `phone`, `city`, `country`, `notes`, `SID` |
+| `film_list` (view) | 1,000 | `FID`, `title`, `description`, `category`, `price`, `length`, `rating`, `actors` |
+| `nicer_but_slower_film_list` (view) | 1,000 | `FID`, `title`, `description`, `category`, `price`, `length`, `rating`, `actors` |
+| `sales_by_film_category` (view) | 16 | `category`, `total_sales` |
+| `sales_by_store` (view) | 2 | `store`, `manager`, `total_sales` |
+| `staff_list` (view) | 2 | `ID`, `name`, `address`, `zip code`, `phone`, `city`, `country`, `SID` |
 
 **Sample rows from `payment`:**
 
@@ -39,9 +151,9 @@
 
 ---
 
-## Worked Example (Try This First!)
+## Worked example
 
-List all 7 built-in views in `w10_sakila`:
+Finance wants to reuse existing reports where possible. The DBA needs a list of the reporting views already installed in Sakila. List the schema objects and keep only views. Select `w10_sakila` as your active schema first.
 
 ```sql
 SHOW FULL TABLES WHERE Table_type = 'VIEW';
@@ -51,136 +163,106 @@ SHOW FULL TABLES WHERE Table_type = 'VIEW';
 
 ---
 
-## Part 1: Basics — Built-In Views, Indexes & `EXPLAIN` (Tasks 1–5) — Core Practice
+Start by deciding what one result row represents and which columns, filters and sort order the request needs. Use the schema above to choose the tables and join columns. When a task asks you to explain something, write a short SQL comment above your query in `work.sql`. Check the expected result after you have written and run your own query.
 
-### Task 1 · Query a built-in reporting view (`sales_by_store`)
-Select `store`, `manager`, and `total_sales` from `sales_by_store`, ordered by `total_sales` descending, then `store`. Notice how a view hides a complex multi-table join behind a simple `SELECT`!
+## Part 1 · Staff and product requests (Tasks 1–5, core practice)
 
-> **Verification:** Expected `2` rows | First row: `(Woodridge,Australia, Jon Stephens, 33726.77)`
+### Task 1 · Store sales for management
 
-### Task 2 · Top 5 film categories from `sales_by_film_category`
-Select `category` and `total_sales` from `sales_by_film_category`, sorted by `total_sales` descending, then `category`, limited to 5 rows.
+Which store has the higher recorded sales total? Use the built-in store sales view to return store, manager and total sales, highest first, with store as the tie-breaker.
 
-> **Verification:** Expected `5` rows | First row: `(Sports, 5314.21)`
+> **Self-check** · Expected `2` rows | First row: `(Woodridge,Australia, Jon Stephens, 33726.77)`
 
-### Task 3 · Inspect indexes on `rental`
-Run `SHOW INDEX FROM rental;` to see the primary key, the 3-column `rental_date` index, and the foreign-key indexes.
+### Task 2 · Best-performing film categories
 
-> **Verification:** Expected `7` rows | First row key: `PRIMARY` on `rental_id` (and `rental_date` covers `rental_date`, `inventory_id`, `customer_id`)
+Which five film categories contribute the most sales? Use the built-in category sales view and show category and total sales, sorted by sales descending, then category.
 
-### Task 4 · Read an `EXPLAIN` plan for a date range
-Run `EXPLAIN` on this query and check the `type`, `key`, and `rows` columns:
+> **Self-check** · Expected `5` rows | First row: `(Sports, 5314.21)`
 
-```sql
-EXPLAIN SELECT rental_id
-FROM rental
-WHERE rental_date >= '2006-02-01' AND rental_date < '2006-03-01';
-```
+### Task 3 · Rental index inventory
 
-> **Verification:** Expected `1` row | `type = range`, `key = rental_date`, `rows = 182`
+Before changing the rental table, the DBA needs a record of its current indexes. Return one row per indexed column with index name, column name and position within the index. In a SQL comment, note which index is the primary key and which indexes support foreign keys.
 
-### Task 5 · Read an `EXPLAIN` plan for a foreign-key lookup
-Run `EXPLAIN` on:
+> **Self-check** · Seven index-column rows across five indexes. `PRIMARY` covers `rental_id`, and `rental_date` covers `rental_date`, `inventory_id` and `customer_id`.
 
-```sql
-EXPLAIN SELECT payment_id, amount
-FROM payment
-WHERE customer_id = 1;
-```
+### Task 4 · Daily rental export plan
 
-> **Verification:** Expected `1` row | `type = ref`, `key = idx_fk_customer_id`, `rows = 32`
+The store’s daily export needs the rental IDs for August 1, 2005. Include rentals from 2005-08-01 00:00:00 up to, but not including, 2005-08-02 00:00:00. Inspect the execution plan and record the access type, chosen index and estimated rows in a SQL comment.
+
+<details>
+<summary>Hint</summary>
+Inspect `type`, `key` and `rows` in the MySQL plan.
+</details>
+
+> **Self-check** · The export contains 671 rental IDs. The reference query used the `rental_date` index. Record the plan you observe because estimates can change as MySQL refreshes table statistics.
+
+### Task 5 · Customer billing lookup plan
+
+Support needs the payment IDs and amounts for customer ID 1. Write the lookup and inspect its execution plan. Record the access type, chosen index and estimated rows in a SQL comment.
+
+> **Self-check** · The lookup returns 32 payments. The reference plan has one row with access type `ref`, index `idx_fk_customer_id` and 32 estimated rows. Record the estimate you observe.
 
 ---
 
-## Part 2: Everyday Practice — Create Views, Procedures, Indexes & Transactions (Tasks 6–10) — Core Practice
+## Part 2 · Reports and implementation (Tasks 6–10, core practice)
 
-### Task 6 · Create a store inventory view
-Create (or replace) a view `student_work.w10_store_inventory` that groups `w10_sakila.inventory` by `store_id` and returns `store_id` and `COUNT(*)` as `copies`. Then query your view ordered by `store_id`.
+### Task 6 · Reusable inventory summary
 
-<details>
-<summary>Hint</summary>
-```sql
-CREATE OR REPLACE VIEW student_work.w10_store_inventory AS
-SELECT store_id, COUNT(*) AS copies
-FROM w10_sakila.inventory
-GROUP BY store_id;
-```
-</details>
+Store managers need a reusable view of how many physical inventory copies each store holds. Build `student_work.w10_store_inventory` with store ID and copy count. Show the summary ordered by store ID.
 
-> **Verification:** Expected `2` rows | First row: `(1, 2270)`
+> **Self-check** · Expected `2` rows | First row: `(1, 2270)`
 
-### Task 7 · Create a top-customers view
-Create (or replace) `student_work.w10_customer_totals` joining `w10_sakila.customer` and `w10_sakila.payment` on `customer_id` to expose `customer_id`, `CONCAT(first_name, ' ', last_name)` as `customer_name`, `COUNT(payment_id)` as `payment_count`, and `SUM(amount)` as `total_paid`. Query the top 5 rows by `total_paid` descending, then `customer_id`.
+### Task 7 · Customer spend for the retention team
+
+The retention team needs a reusable view `student_work.w10_customer_totals` with one row per paying customer. Include customer ID, full name (first and last name separated by one space), payment count and total paid. Use it to show the top five customers by total paid, breaking ties by ID.
 
 <details>
 <summary>Hint</summary>
-Remember to include `c.customer_id, c.first_name, c.last_name` in `GROUP BY`.
+A view can expose totals calculated by its underlying query.
 </details>
 
-> **Verification:** Expected `5` rows | First row: `(526, KARL SEAL, 45, 221.55)`
+> **Self-check** · Expected `5` rows | First row: `(526, KARL SEAL, 45, 221.55)`
 
-### Task 8 · Create and `CALL` a stored procedure
-Create a stored procedure `student_work.w10_customer_payments(IN p_customer_id INT)` that returns `p_customer_id AS customer_id`, `COUNT(*) AS payment_count`, and `COALESCE(SUM(amount), 0.00) AS total_paid` from `w10_sakila.payment` for that customer. Then run `CALL student_work.w10_customer_payments(1);`.
+### Task 8 · Payment summary for the support desk
+
+The support app should be able to request a customer’s payment summary by ID. Create a reusable routine `student_work.w10_customer_payments` that accepts a customer ID and returns that customer ID, number of payments and total paid, showing zero for a customer without payments. Demonstrate it with customer ID 1.
 
 <details>
 <summary>Hint</summary>
-In DBeaver, select the whole block (including `DELIMITER`) and run as a script (`Alt+X`):
-```sql
-DROP PROCEDURE IF EXISTS student_work.w10_customer_payments;
-DELIMITER $$
-CREATE PROCEDURE student_work.w10_customer_payments(IN p_customer_id INT)
-BEGIN
-    SELECT p_customer_id AS customer_id,
-           COUNT(*) AS payment_count,
-           COALESCE(SUM(amount), 0.00) AS total_paid
-    FROM w10_sakila.payment
-    WHERE customer_id = p_customer_id;
-END$$
-DELIMITER ;
-```
+Use a routine that takes an input parameter. Run the definition as a script if you change the statement delimiter.
 </details>
 
-> **Verification:** Expected `1` row | First row: `(1, 32, 118.68)`
+> **Self-check** · Expected `1` row | First row: `(1, 32, 118.68)`
 
-### Task 9 · Watch an index turn a full scan (`ALL`) into a fast lookup (`ref`)
-1. Copy `film` without indexes:
-   ```sql
-   DROP TABLE IF EXISTS student_work.w10_film_copy;
-   CREATE TABLE student_work.w10_film_copy AS
-   SELECT film_id, title, rating, rental_rate FROM w10_sakila.film;
-   ```
-2. Run `EXPLAIN SELECT film_id, title FROM student_work.w10_film_copy WHERE rating = 'PG-13';` → notice **`type = ALL`** (scans all 1,000 rows!).
-3. Add an index: `CREATE INDEX idx_w10_rating ON student_work.w10_film_copy (rating);`
-4. Run the same `EXPLAIN` again → notice **`type = ref`** and **`key = idx_w10_rating`**!
+### Task 9 · Index for the film rating filter
+
+The catalog’s rating filter needs film IDs and titles for PG-13. On an initially unindexed copy called `student_work.w10_film_copy`, include film ID, title, rating and rental rate. Compare the same lookup before and after adding `idx_w10_rating` on rating. Record each plan’s access type, index and estimated rows along with whether the matching IDs change.
 
 <details>
 <summary>Hint</summary>
-`CREATE TABLE ... AS SELECT` copies data but does *not* copy indexes — that makes it a great way to test adding an index yourself!
+A table created from a query can be used to test index changes without altering the course schema.
 </details>
 
-> **Verification:** Before index: `type = ALL`, `rows = 1000` | After index: `type = ref`, `key = idx_w10_rating`, `rows = 223`
+> **Self-check** · On the course MySQL reference run, the unindexed lookup used `ALL` (1,000 estimated rows). With the index it used `ref` on `idx_w10_rating` (223 estimated rows). Compare your optimizer’s plan with this reference.
 
-### Task 10 · Practice an atomic transaction (`START TRANSACTION` + `ROLLBACK`)
-Create `student_work.w10_review (rental_id INT PRIMARY KEY, review_status VARCHAR(20) NOT NULL) ENGINE=InnoDB`.
-1. Run `START TRANSACTION;`
-2. Insert `(1, 'reviewed')` into `student_work.w10_review`.
-3. Run `SELECT COUNT(*) FROM student_work.w10_review;` (sees `1`).
-4. Run `ROLLBACK;`
-5. Run `SELECT COUNT(*) FROM student_work.w10_review;` again (back to `0`!).
+### Task 10 · Canceling an unconfirmed rental review
+
+A staff member can cancel a rental review before saving it. Demonstrate the workflow using an empty InnoDB table `student_work.w10_review` with rental ID as its integer key and a required review status up to 20 characters long. Inside one transaction, insert rental ID 1 with status `reviewed` and check the row count. Then cancel the transaction and check the row count again.
 
 <details>
 <summary>Hint</summary>
-Run all 5 steps in the same SQL editor tab so they stay on the same database connection.
+Keep all transaction steps on the same connection. Create the table before the transaction.
 </details>
 
-> **Verification:** Before rollback: `1` | After rollback: `0`
+> **Self-check** · Before rollback: `1` | After rollback: `0`
 
 ---
 
-## Part 3: Fix the Bug (Tasks 11–12) — Core Practice
+## Part 3 · Troubleshooting (Tasks 11–12, core practice)
 
-### Task 11 · Wrapping an indexed column in a function defeats the index
-The query below checks `YEAR(rental_date) = 2006 AND MONTH(rental_date) = 2`. Run `EXPLAIN` on it — MySQL has to scan the entire index (`type = index`, `rows` ≈ 16,000) because the column is wrapped in functions! Rewrite the `WHERE` clause as a date range (`>=` and `<`) and verify with `EXPLAIN` (`type = range`) and `COUNT(*)`.
+### Task 11 · Monthly rental export scans too many rows
+
+The team’s February 2006 rental export is scanning too many index entries. Inspect the query below, rewrite it to keep the same rental IDs and compare the execution plans. Report the matching row count and the improved plan’s access type and index.
 
 ```sql
 SELECT rental_id
@@ -190,69 +272,43 @@ WHERE YEAR(rental_date) = 2006 AND MONTH(rental_date) = 2;
 
 <details>
 <summary>Hint</summary>
-Use `WHERE rental_date >= '2006-02-01' AND rental_date < '2006-03-01'`.
+Check whether the query can use the order in which timestamps are indexed.
 </details>
 
-> **Verification:** `EXPLAIN` shows `type = range`, `key = rental_date` | Row count: `182`
+> **Self-check** · Both queries return the same 182 rental IDs. The reference rewrite used a range access on the `rental_date` index after table statistics had updated. Record both plans even if your fresh import shows the same access type for the two queries.
 
-### Task 12 · Leading wildcard (`'%SON%'`) vs prefix (`'G%'`) on an indexed column
-A B-Tree index (`idx_actor_last_name`) is sorted alphabetically from the *start* of each string, like a phone book:
-- `WHERE last_name LIKE '%SON%'` cannot jump to the start → `EXPLAIN` shows `type = index` (scans all 200 names).
-- `WHERE last_name LIKE 'G%'` jumps straight to `'G'` → `EXPLAIN` shows `type = range`.
+### Task 12 · Slow actor search
 
-Run `EXPLAIN` on both queries, and count how many actors match each pattern (`contains_son`, `starts_with_g`). *(Note: don’t change `'%SON%'` to `'SON%'` if you really need substring search — they answer different questions!)*
+Staff want two kinds of actor surname search. One finds names containing `SON` anywhere. The other finds names beginning with `G`. For both searches, return actor ID and surname. Compare the two plans (access type and estimated rows) and report each search’s match count. In a SQL comment, explain whether one surname index helps both searches equally.
 
-<details>
-<summary>Hint</summary>
-Run `EXPLAIN SELECT actor_id FROM actor WHERE last_name LIKE 'G%';` and compare `type` and `rows` against `LIKE '%SON%'`.
-</details>
-
-> **Verification:** `'G%'` plan: `type = range`, `key = idx_actor_last_name`, `rows = 12` | Counts: `contains_son = 9`, `starts_with_g = 12`
+> **Self-check** · The substring search matches 9 actors and the prefix search matches 12. In the reference plan, the prefix lookup used a range on the surname index.
 
 ---
 
-## Part 4: Optional Stretch (Tasks 13–15) — Try If You Finish Early
+## Part 4 · Optional stretch (Tasks 13–15)
 
-### Task 13 · `AFTER INSERT` audit trigger inside a transaction
-Create `student_work.w10_review_audit (rental_id INT PRIMARY KEY, event_name VARCHAR(20) NOT NULL, review_status VARCHAR(20) NOT NULL) ENGINE=InnoDB` and an `AFTER INSERT` trigger on `student_work.w10_review` that inserts `(NEW.rental_id, 'INSERT', NEW.review_status)` into `w10_review_audit`. Inside a transaction, insert `(1, 'reviewed')`, check the audit table (`1` row), then `ROLLBACK` and verify the audit table is also rolled back to `0` rows!
+### Task 13 · Audit trail for a canceled review
 
-<details>
-<summary>Hint</summary>
-```sql
-CREATE TRIGGER student_work.w10_review_after_insert
-AFTER INSERT ON student_work.w10_review
-FOR EACH ROW
-INSERT INTO student_work.w10_review_audit (rental_id, event_name, review_status)
-VALUES (NEW.rental_id, 'INSERT', NEW.review_status);
-```
-</details>
+Compliance needs an audit entry whenever a review is added, with the rental ID, event name `INSERT` and review status. Connect `student_work.w10_review` to an InnoDB audit table `student_work.w10_review_audit` through an insert trigger. Starting with empty review and audit tables, insert a review for rental ID 1 with status `reviewed` inside a transaction and show the audit row. Cancel the transaction and confirm the audit row disappears with the review.
 
-> **Verification:** Before rollback: `(1, INSERT, reviewed)` | After rollback: `0` audit rows
+> **Self-check** · Before rollback: `(1, INSERT, reviewed)` | After rollback: `0` audit rows
 
-### Task 14 · Partial rollback with `SAVEPOINT`
-Inside a transaction on `student_work.w10_review`:
-1. Insert `(1, 'reviewed')`.
-2. Create `SAVEPOINT sp_after_one;`.
-3. Insert `(2, 'reviewed')` and `(3, 'reviewed')`.
-4. Run `ROLLBACK TO SAVEPOINT sp_after_one;` and check `COUNT(*)` (should be `1`!).
-5. Run `ROLLBACK;` to clean up.
+### Task 14 · Undo only the later reviews
+
+A supervisor wants to keep the first uncommitted review while undoing the next two. Starting with an empty review table, insert rentals 1, 2 and 3 with status `reviewed` in one transaction. Undo only rentals 2 and 3 while keeping rental 1, show the remaining row, then undo the entire test transaction.
 
 <details>
 <summary>Hint</summary>
-`ROLLBACK TO SAVEPOINT sp_after_one;` undoes rows 2 and 3 while keeping row 1 active in the transaction.
+Mark the transaction state you need to return to before inserting the later reviews.
 </details>
 
-> **Verification:** Expected `1` row after `ROLLBACK TO SAVEPOINT sp_after_one`
+> **Self-check** · Only rental 1 remains after undoing the later reviews. The table is empty after canceling the whole transaction.
 
-### Task 15 · Check permissions & least-privilege design
-Run `SHOW GRANTS;` to inspect your current user’s permissions. Then write (as SQL comments, no need to execute) the `CREATE USER` and `GRANT` statements you would give a read-only reporting app that should only read `w10_sakila`.
+### Task 15 · Read-only access for a reporting app
 
-<details>
-<summary>Hint</summary>
-Least privilege means granting only `GRANT SELECT ON w10_sakila.* TO 'report_app'@'%';` — never `ALL PRIVILEGES`!
-</details>
+A reporting app needs to read the Sakila schema and has no write responsibilities. Record the privileges of your current account. In SQL comments, propose the smallest set of permissions and the account definition the DBA should use for the app.
 
-> **Verification:** `SHOW GRANTS;` displays your active user’s privilege grants.
+> **Self-check** · The output lists the grants for your active MySQL account. The proposed reporting account needs read access to the Sakila schema.
 
 ---
 

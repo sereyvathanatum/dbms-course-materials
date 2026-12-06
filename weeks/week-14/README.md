@@ -21,7 +21,9 @@
    docker compose exec redis redis-cli
    ```
 3. Run the **Worked Example**, complete **Core Practice (Tasks 1–12)**, and try **Optional Stretch (Tasks 13–15)** if you finish early.
-4. *(Whenever you want to reset all keys and TTLs back to their starting values, just re-run step 1!)*
+4. *(To reset all keys and TTLs to their starting values, run step 1 again.)*
+
+- **Inspect keys & field structures in Redis Insight / `redis-cli`:** Connect Redis Insight to `localhost:6389` to browse `fese304:w14:*` visually, or run `KEYS fese304:w14:*`, `TYPE <key>`, and `TTL <key>` in `redis-cli`.
 
 ---
 
@@ -30,20 +32,30 @@
 | Key | Redis Type | Contents |
 | --- | --- | --- |
 | `fese304:w14:cache:driver_standings:2024` | `STRING` (EX 1800) | Cached JSON summary of 2024 F1 GP standings |
-| `fese304:w14:cache:category:health_beauty` | `STRING` (EX 3600) | Cached JSON summary of Olist `health_beauty` GMV |
+| `fese304:w14:cache:category:<slug>` | `STRING` (EX 3600) | Cached JSON summaries of Olist category GMV (`health_beauty`, `watches_gifts`) |
 | `fese304:w14:cache:stale_demo` | `STRING` (`TTL = -1`) | Stale Round 23 snapshot without TTL (for Task 11) |
 | `fese304:w14:lb:f1_2024` | `ZSET` (24 members) | 2024 F1 drivers ranked by GP points (`max-verstappen`: `399`) |
 | `fese304:w14:lb:f1_2025` | `ZSET` (21 members) | 2025 F1 drivers ranked by GP points (`lando-norris`: `394`) |
 | `fese304:w14:lb:f1_constructors_2024` | `ZSET` (10 members) | 2024 F1 constructors ranked by GP points |
 | `fese304:w14:lb:olist_categories` | `ZSET` (20 members) | Top 20 Olist categories ranked by GMV (BRL) |
-| `fese304:w14:driver:<driver_id>` | `HASH` (10 keys) | Driver profile fields (`name`, `code`, `nationality`, `points_2024`, `career_wins`, ...) |
+| `fese304:w14:driver:<driver_id>` | `HASH` (10 drivers, 8 fields each) | Driver profile fields (`name`, `code`, `nationality`, `points_2024`, `career_wins`, ...) |
 | `fese304:w14:podium_drivers:2024` / `:2025` | `SET` (10 / 9 members) | Drivers who stood on a GP podium in 2024 / 2025 |
+
+### Hash Fields (`fese304:w14:driver:<driver_id>`) & Cached JSON Schema
+
+| Key or field | Type | Expiry | Meaning |
+| --- | --- | --- | --- |
+| `driver:<id>` → `name`, `code`, `number`, `nationality` | `HASH field` |  | Driver display name, 3-letter code, car number, and nationality |
+| `driver:<id>` → `points_2024`, `wins_2024`, `career_wins`, `career_podiums` | `HASH field` |  | Numeric stats stored as Redis string values |
+| `cache:driver_standings:2024` | `JSON string` | EX 1800 | Keys: `season`, `leader`, `points`, `runner_up` |
+| `cache:category:<slug>` | `JSON string` | EX 3600 | Keys: `category`, `gmv`, `distinct_orders`, `source` |
+| `cache:stale_demo` | `JSON string` | TTL -1 | Keys: `driver_id`, `points_2024`, `note` (intentionally missing TTL for Task 11) |
 
 ---
 
-## Worked Example (Try This First!)
+## Worked example
 
-Check the type and member count of the 2024 F1 leaderboard:
+Before connecting the standings widget, confirm what kind of Redis key it reads and how many drivers it contains. Inspect the key’s data type first, then count its members as a sorted set.
 
 ```redis
 TYPE fese304:w14:lb:f1_2024
@@ -54,197 +66,147 @@ ZCARD fese304:w14:lb:f1_2024
 
 ---
 
-## Part 1: Basics — Reading Strings, Sorted Sets, Hashes & Sets (Tasks 1–5) — Core Practice
+Start by deciding which key and Redis data type each request needs. Use the key reference above to find the key name. Check the expected result after you have run your own commands.
 
-### Task 1 · Read a cached JSON string and check its `TTL`
-Retrieve the value and remaining expiration time (in seconds) of `fese304:w14:cache:driver_standings:2024`.
+## Part 1 · Staff and product requests (Tasks 1–5, core practice)
 
-<details>
-<summary>Hint</summary>
-Use `GET` and `TTL`.
-</details>
+### Task 1 · Standings cache freshness
 
-> **Verification:** `GET` returns `{"season":2024,"leader":"max-verstappen","points":399,"runner_up":"lando-norris"}` | `TTL` returns a positive integer `<= 1800`
-
-### Task 2 · Top 5 F1 2024 drivers with scores (`ZREVRANGE`)
-Retrieve the top 5 members (indices `0` to `4`) and their scores from `fese304:w14:lb:f1_2024` in descending order.
+The standings page needs the cached 2024 summary and the number of seconds until that copy expires. Report both from the cache, using the seeded key.
 
 <details>
 <summary>Hint</summary>
-`ZREVRANGE fese304:w14:lb:f1_2024 0 4 WITHSCORES`
+The JSON payload is stored as a string. If it has expired, reload the seed before checking it.
 </details>
 
-> **Verification:** `5` pairs starting with `max-verstappen` (`399`), `lando-norris` (`344`), `charles-leclerc` (`327`), `oscar-piastri` (`265`), `carlos-sainz-jr` (`262`)
+> **Self-check** · The JSON names `max-verstappen` as the 2024 leader with 399 points and `lando-norris` as runner-up. The freshly seeded copy has up to 1,800 seconds left.
 
-### Task 3 · Read an entire driver profile hash (`HGETALL`)
-Return all field-value pairs in `fese304:w14:driver:max-verstappen`.
+### Task 2 · 2024 leaderboard graphic
 
-> **Verification:** `8` field-value pairs including `name = "Max Verstappen"`, `code = "VER"`, `points_2024 = "399"`, `career_wins = "74"`
+Which five driver IDs and Grand Prix point totals should appear on the 2024 leaderboard graphic? Return them highest first.
 
-### Task 4 · Fetch specific hash fields (`HMGET`)
-Fetch only `name`, `nationality`, and `career_wins` from `fese304:w14:driver:lewis-hamilton`.
+> **Self-check** · `5` pairs starting with `max-verstappen` (`399`), `lando-norris` (`344`), `charles-leclerc` (`327`), `oscar-piastri` (`265`), `carlos-sainz-jr` (`262`)
 
-<details>
-<summary>Hint</summary>
-`HMGET fese304:w14:driver:lewis-hamilton name nationality career_wins`
-</details>
+### Task 3 · Driver profile inventory
 
-> **Verification:** Returns `"Lewis Hamilton"`, `"United Kingdom"`, `"106"`
+The profile team needs to know which fields are already cached for Max Verstappen. List all stored field names and their values.
 
-### Task 5 · Set size and membership (`SCARD`, `SISMEMBER`)
-On `fese304:w14:podium_drivers:2024`, count how many drivers are in the set, then check whether `max-verstappen` and `fernando-alonso` are members.
+> **Self-check** · The profile has eight fields, including `name = "Max Verstappen"`, `code = "VER"`, `points_2024 = "399"` and `career_wins = "74"`.
 
-<details>
-<summary>Hint</summary>
-Use `SCARD` for the count and `SISMEMBER key member` (`1` = yes, `0` = no).
-</details>
+### Task 4 · Driver card fields
 
-> **Verification:** `SCARD` returns `10` | `SISMEMBER` returns `1` for `max-verstappen` and `0` for `fernando-alonso`
+The driver card for Lewis Hamilton displays only name, nationality and career wins. Retrieve those three fields in that order for the card.
+
+> **Self-check** · The three values are `"Lewis Hamilton"`, `"United Kingdom"` and `"106"`.
+
+### Task 5 · 2024 podium finishers
+
+How many drivers finished on a Grand Prix podium in 2024? Check whether Max Verstappen and Fernando Alonso are in that group for the season recap.
+
+> **Self-check** · Ten drivers are in the set. Verstappen is included and Alonso is absent.
 
 ---
 
-## Part 2: Everyday Practice — Ranks, Carts, Set Algebra & Feeds (Tasks 6–10) — Core Practice
+## Part 2 · Reports and implementation (Tasks 6–10, core practice)
 
-### Task 6 · Find a category’s rank and score (`ZREVRANK`, `ZSCORE`)
-On `fese304:w14:lb:olist_categories`, find the 0-based descending rank and exact GMV score of `computers_accessories`.
+### Task 6 · Category performance dashboard
 
-<details>
-<summary>Hint</summary>
-Run `ZREVRANK` and `ZSCORE` on `fese304:w14:lb:olist_categories computers_accessories`.
-</details>
-
-> **Verification:** `ZREVRANK` returns `4` (5th place) | `ZSCORE` returns `"911954.32"`
-
-### Task 7 · Score-range counts and bottom-ranked teams (`ZCOUNT`, `ZRANGE`)
-1. Count how many drivers scored at least `100` points (`100` to `+inf`) in `fese304:w14:lb:f1_2024`.
-2. Show the bottom 3 constructors (ascending order) with scores from `fese304:w14:lb:f1_constructors_2024`.
+What is the position and exact gross merchandise value (GMV, total item sales in BRL) of the `computers_accessories` category? Rank categories from highest to lowest GMV. Report the score, the zero-based rank and the place counting from one.
 
 <details>
 <summary>Hint</summary>
-`ZCOUNT fese304:w14:lb:f1_2024 100 +inf` and `ZRANGE fese304:w14:lb:f1_constructors_2024 0 2 WITHSCORES`.
+Redis sorted-set positions start at zero.
 </details>
 
-> **Verification:** `ZCOUNT` returns `8` | `ZRANGE` returns `kick-sauber` (`4`), `williams` (`17`), `rb` (`40`)
+> **Self-check** · The score is 911,954.32 BRL. The zero-based rank is 4, which is fifth place.
 
-### Task 8 · Shopping cart hash (`HSET`, `HINCRBY`, `HGETALL`, `DEL`)
-Build a practice shopping cart in `fese304:w14:cart:cust_101`:
-1. Start clean with `DEL fese304:w14:cart:cust_101`.
-2. Add `prod_watch` = `1` and `prod_perfume` = `2` using `HSET`.
-3. Increase `prod_watch` by `2` using `HINCRBY`.
-4. Read the cart with `HGETALL`, then delete the scratch key with `DEL`.
+### Task 7 · Drivers above 100 points and lowest-scoring constructors
+
+The 2024 season recap needs the number of drivers who earned at least 100 Grand Prix points. It also needs the three constructors with the fewest Grand Prix points, with scores in ascending order.
+
+> **Self-check** · Eight drivers meet the threshold. The bottom three constructors are `kick-sauber` (4), `williams` (17) and `rb` (40).
+
+### Task 8 · Rebuild a shopping cart from recorded items
+
+The checkout service keeps each shopping cart in a Redis hash, with one field per product ID and the quantity as its value. Find order `005d9a5423d47281ac463a968b3936fb` in the [Week 12 order snapshot](../week-12/orders_sample.json). Starting with an empty scratch hash `fese304:w14:scratch:cart`, add 1 to the product’s quantity for every line in that order. Show the cart, then remove the scratch key.
+
+> **Self-check** · The hash has two product fields. Product `fb7a100ec8c7b34f60cec22b1a9a10e0` has quantity 1 and product `4c3ae5db49258df0784827bdacf3b396` has quantity 2.
+
+### Task 9 · Returning and new podium finishers
+
+For the Grand Prix recap, which drivers reached a podium in both 2024 and 2025? Which reached one in 2025 only? Return both groups.
 
 <details>
 <summary>Hint</summary>
-`HSET fese304:w14:cart:cust_101 prod_watch 1 prod_perfume 2` followed by `HINCRBY fese304:w14:cart:cust_101 prod_watch 2`.
+Think about which set operation finds overlap and which finds members unique to one side.
 </details>
 
-> **Verification:** `HINCRBY` returns `3` | `HGETALL` returns `prod_watch = "3"`, `prod_perfume = "2"`
+> **Self-check** · Six drivers appear in both sets. The 2025-only group contains `isack-hadjar`, `kimi-antonelli` and `nico-hulkenberg`.
 
-### Task 9 · Compare 2024 and 2025 podium sets (`SINTER`, `SDIFF`)
-1. Find drivers who got a podium in **both** 2024 and 2025 (`SINTER`).
-2. Find drivers who got a podium in **2025 but not 2024** (`SDIFF`).
+### Task 10 · Rolling feed of recent races
 
-<details>
-<summary>Hint</summary>
-Put the 2025 set first in `SDIFF fese304:w14:podium_drivers:2025 fese304:w14:podium_drivers:2024`.
-</details>
+The homepage keeps only three race updates. Use the official race names from the first four 2024 rounds in the [Week 13 race snapshot](../week-13/races_sample.json). Starting with an empty scratch list `fese304:w14:scratch:race_feed`, replay the races in round order, retain only the three most recent entries and display them newest first. Remove the scratch key when done.
 
-> **Verification:** `SINTER` returns `6` drivers (`carlos-sainz-jr`, `charles-leclerc`, `george-russell`, `lando-norris`, `max-verstappen`, `oscar-piastri`) | `SDIFF` returns `3` drivers (`isack-hadjar`, `kimi-antonelli`, `nico-hulkenberg`)
-
-### Task 10 · Recent-activity feed list (`LPUSH`, `LTRIM`, `LRANGE`)
-Create a 3-item recent-events feed in `fese304:w14:feed:race_control` (illustrative log entries):
-1. `DEL fese304:w14:feed:race_control`
-2. Push 4 events with `LPUSH`: `"LAP 1: GREEN FLAG"`, `"LAP 18: PIT STOP VER"`, `"LAP 42: SAFETY CAR"`, `"LAP 57: CHEQUERED FLAG"`.
-3. Keep only the 3 newest items with `LTRIM ... 0 2`.
-4. Read all remaining items with `LRANGE ... 0 -1`, then clean up with `DEL`.
-
-<details>
-<summary>Hint</summary>
-Because `LPUSH` inserts at the left (head), the last pushed item (`"LAP 57: CHEQUERED FLAG"`) ends up at index `0`.
-</details>
-
-> **Verification:** `LRANGE` returns 3 items: `"LAP 57: CHEQUERED FLAG"`, `"LAP 42: SAFETY CAR"`, `"LAP 18: PIT STOP VER"`
+> **Self-check** · The list holds, in order: `Formula 1 MSC Cruises Japanese Grand Prix 2024`, `Formula 1 Rolex Australian Grand Prix 2024`, `Formula 1 stc Saudi Arabian Grand Prix 2024`.
 
 ---
 
-## Part 3: Fix the Bug (Tasks 11–12) — Core Practice
+## Part 3 · Troubleshooting (Tasks 11–12, core practice)
 
-### Task 11 · Stale cache key missing a `TTL` (`TTL = -1`)
-`fese304:w14:cache:stale_demo` was saved with a bare `SET` and no `EX`, so `TTL` returns `-1` (never expires!) and serves outdated Round 23 points (`319` instead of `344`).
-1. Copy it to a scratch key: `COPY fese304:w14:cache:stale_demo fese304:w14:scratch:stale_demo REPLACE`.
-2. Run `GET` and `TTL` on the scratch copy to see `319` and `-1`.
-3. Fix it by overwriting with `344` and `EX 300`:
-   ```redis
-   SET fese304:w14:scratch:stale_demo '{"driver_id":"lando-norris","points_2024":344,"note":"refreshed from lb:f1_2024 with 300s TTL"}' EX 300
-   ```
-4. Check `GET` and `TTL` again, then `DEL` the scratch key.
+### Task 11 · Standings cache is stuck on an old score
+
+The seeded stale cache still shows Lando Norris’s older 2024 total, and the entry never expires. Copy `fese304:w14:cache:stale_demo` into a scratch key and check its value and expiry. Look up Norris’s current score on the 2024 leaderboard, write the updated JSON to the scratch key with a 300-second lifetime, and check the value and expiry again. Delete the scratch key when you finish.
 
 <details>
 <summary>Hint</summary>
-In Redis, `TTL = -1` means "exists with no expiration", while `TTL = -2` means "key does not exist".
+Redis distinguishes an existing key without expiry from a missing key.
 </details>
 
-> **Verification:** Before fix: `TTL = -1` | After fix: `points_2024 = 344` and `TTL` in `1..300`
+> **Self-check** · Before the refresh, the scratch copy reports `319` points and `TTL = -1`. Afterwards it reports `344` points and a remaining lifetime of up to `300` seconds.
 
-### Task 12 · Bare `SET` wipes out an existing `TTL`
-If you overwrite an expiring key with a plain `SET`, Redis **removes its expiration** (`TTL` resets to `-1`)!
-1. Run `SET fese304:w14:cache:ttl_trap '{"status":"v1"}' EX 600`.
-2. Overwrite it with a bare `SET fese304:w14:cache:ttl_trap '{"status":"v2_stripped"}'` and run `TTL` → observe `-1`!
-3. Restore `EX 600` (`'{"status":"v2_restored"}'`), then safely update with `KEEPTTL`:
-   ```redis
-   SET fese304:w14:cache:ttl_trap '{"status":"v3_kept"}' KEEPTTL
-   ```
-4. Check `GET` and `TTL`, then `DEL fese304:w14:cache:ttl_trap`.
+### Task 12 · Refreshing a cache removes its expiry
+
+A cache test shows that replacing the contents of an expiring key clears its lifetime. Reproduce this in a scratch key using the JSON from the 2024 standings cache and a 600-second lifetime. First overwrite the value in the normal way and check the value and remaining lifetime. Then set the 600-second lifetime again, overwrite the value in a way that keeps the existing lifetime, and check both again. Delete the scratch key when you finish.
 
 <details>
 <summary>Hint</summary>
-Always pass either `KEEPTTL` or a fresh `EX <seconds>` when updating a cached key.
+Check Redis’s option for preserving the remaining expiry on an overwrite.
 </details>
 
-> **Verification:** After bare `SET`: `TTL = -1` | After `KEEPTTL`: `GET` returns `{"status":"v3_kept"}` and `TTL` in `1..600`
+> **Self-check** · The first overwrite leaves the key without an expiry (`TTL = -1`). The final overwrite keeps the same payload and the restored expiry, with `TTL` in `1..600` when checked immediately.
 
 ---
 
-## Part 4: Optional Stretch (Tasks 13–15) — Try If You Finish Early
+## Part 4 · Optional stretch (Tasks 13–15)
 
-### Task 13 · Live leaderboard score update (`COPY`, `ZINCRBY`, `ZREVRANK`)
-Copy `fese304:w14:lb:f1_2025` to `fese304:w14:scratch:lb_f1_2025`, add `25.0` points to `lando-norris` with `ZINCRBY`, check his new descending rank with `ZREVRANK`, and delete the scratch key.
+### Task 13 · Replay the final race on a leaderboard
 
-<details>
-<summary>Hint</summary>
-`ZINCRBY fese304:w14:scratch:lb_f1_2025 25.0 lando-norris`
-</details>
+The standings team needs to test a score update without changing the seeded 2025 leaderboard. Copy that leaderboard into a scratch sorted set. In the [Week 13 race snapshot](../week-13/races_sample.json), look up Lando Norris’s Grand Prix points in the final 2025 round. Remove those points from his score on the scratch board and show his score and rank (counting from 0 for first place, highest score first). Then replay his result by adding the points back, show his restored score and rank, and remove the scratch key.
 
-> **Verification:** `ZINCRBY` returns `"419"` | `ZREVRANK` returns `0` (1st place)
+> **Self-check** · After the removal he has `379` points at rank `2`. After the replay he has `394` points at rank `0` (first place).
 
-### Task 14 · Cache-aside invalidation and repopulation
-On a scratch copy `fese304:w14:scratch:cache_health_beauty` copied from `fese304:w14:cache:category:health_beauty`:
-1. Invalidate it with `DEL`, confirm cache miss with `EXISTS` (`0`).
-2. Repopulate it with `SET ... '{"category":"health_beauty","gmv":1258681.34,"distinct_orders":8836,"source":"olist_mysql"}' EX 3600`.
-3. Verify with `GET` and `TTL`, then clean up with `DEL`.
+### Task 14 · Category cache miss and refill
+
+When a cached category entry is deleted, the next read misses and the application must store the value again. Copy the JSON from `fese304:w14:cache:category:health_beauty` into a scratch key and keep a copy of that JSON. Delete the scratch key and read it to show the miss. Then write the saved JSON back with a 3,600-second lifetime. Check the value and remaining lifetime, then remove the scratch key.
 
 <details>
 <summary>Hint</summary>
-This is the exact pattern web backends use when database data changes: delete old cache → next request writes fresh cache with a TTL.
+Save the JSON before you delete the scratch key.
 </details>
 
-> **Verification:** `EXISTS` returns `0` after delete | Repopulated `TTL` is in `1..3600`
+> **Self-check** · The scratch key is absent after invalidation. After the refill, its value matches the saved source payload and its remaining lifetime is between 1 and 3,600 seconds when checked immediately.
 
-### Task 15 · Combine two seasons into one leaderboard (`ZUNIONSTORE`)
-Combine `fese304:w14:lb:f1_2024` and `fese304:w14:lb:f1_2025` into `fese304:w14:lb:f1_combined_24_25` using `ZUNIONSTORE`, list the top 5 cumulative scorers with `ZREVRANGE ... 0 4 WITHSCORES`, and clean up with `DEL`.
+### Task 15 · Two-season leaderboard
 
-<details>
-<summary>Hint</summary>
-`ZUNIONSTORE fese304:w14:lb:f1_combined_24_25 2 fese304:w14:lb:f1_2024 fese304:w14:lb:f1_2025`
-</details>
+Which five drivers earned the most combined Grand Prix points from 2024 and 2025? Build a scratch leaderboard that adds scores for drivers present in either season. Report the number of drivers and the five highest combined scores, then remove the scratch key.
 
-> **Verification:** `ZUNIONSTORE` returns `27` | Top 5: `max-verstappen` (`788`), `lando-norris` (`738`), `oscar-piastri` (`646`), `charles-leclerc` (`552`), `george-russell` (`515`)
+> **Self-check** · There are 27 drivers. The five leading scores are `max-verstappen` (788), `lando-norris` (738), `oscar-piastri` (646), `charles-leclerc` (552) and `george-russell` (515).
 
 ---
 
 ## Capstone sprint
 
-**C14 / Checkpoint 4:** Redis feature, NoSQL model and a demo rehearsal.
+**C14 / Checkpoint 4:** Demonstrate a Redis feature in your project. Explain which data belongs in Redis and which should stay in your primary database. Use your project’s access patterns and how long the data needs to persist to justify the choice.
 
 ## Submit
 

@@ -4,7 +4,7 @@
 
 - **Course:** FESE304 — Database Management Systems
 - **Topic:** Spotting Data Anomalies & Normalizing Messy Tables Step-by-Step (1NF → 2NF → 3NF)
-- **Level:** Low-to-Medium (designed for self-study at home)
+- **Level:** Beginner to Medium (designed for self-study at home)
 - **Target Engine & Database:** MySQL 8.4 (`w08_normalization`, with your normalized tables created in `student_work`)
 - **Dataset Sources & Licenses:**
   - GroupLens MovieLens (`ml-latest-small`, 1,000 movies) — [GroupLens Educational License](https://files.grouplens.org/datasets/movielens/ml-latest-small-README.html)
@@ -13,17 +13,43 @@
 ## How to Use This Pack at Home
 
 1. Run `weeks/week-08/dataset.sql` in DBeaver ([import guide](../../setup/DBEAVER-IMPORT-GUIDE.md)) (`Alt+X`) to create `w08_normalization`, then refresh (`F5`).
-2. Create all your normalized tables as regular tables in `student_work` (not temporary tables!) so your work stays saved even if you close DBeaver and come back later.
+2. Create all your normalized tables as regular tables in `student_work` (not temporary tables) so your work stays saved when you close DBeaver.
 3. Run the **Worked Example**, complete **Core Practice (Tasks 1–12)**, and try **Optional Stretch (Tasks 13–15)** if you finish early.
+
+- **View the schema in DBeaver:** In **Database Navigator**, expand your MySQL connection → **Databases** (press `F5` if needed) → open `w08_normalization` → **Tables**. Double-click any table for its **Columns** (types, keys, `NULL`) and **Data** tabs, or right-click `w08_normalization` → **View Diagram** to see the full ER diagram and join paths.
 
 ---
 
-## Unnormalized Source Tables & Real Sample Rows
+## Dataset Schema & Column Reference
 
-| Table | Rows | Primary Key & Columns | Why It Needs Normalization |
-| --- | ---: | --- | --- |
-| `raw_movies` | 1,000 | `movie_id` (PK), `title`, `release_year`, `genres` | **Breaks 1NF:** `genres` packs multiple values into one cell (`Adventure\|Animation\|Children\|Comedy\|Fantasy`) |
-| `raw_order_lines` | 1,200 | `(order_id, order_item_id)` (PK), `order_status`, `order_purchase_timestamp`, `customer_id`, `customer_city`, `customer_state`, `product_id`, `product_category_pt`, `product_category_en`, `seller_id`, `seller_city`, `seller_state`, `price`, `freight_value` | **Breaks 2NF & 3NF:** order details depend only on `order_id` (partial dependency); customer, seller, product, and category details repeat on every row (transitive dependencies) |
+### `raw_movies` (1,000 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `movie_id` | `INT` | PK | MovieLens movie ID |
+| `title` | `VARCHAR(255)` |  | Movie title with release year |
+| `release_year` | `INT` | NULL | 4-digit release year; nullable |
+| `genres` | `VARCHAR(255)` |  | Unnormalized pipe-separated genres (`Action|Comedy`) — breaks 1NF |
+
+### `raw_order_lines` (1,200 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `order_id` | `CHAR(32)` | PK | 32-char order ID (composite PK part 1) |
+| `order_item_id` | `INT` | PK | Line index inside order (composite PK part 2) |
+| `order_status` | `VARCHAR(20)` |  | Order lifecycle status (depends only on `order_id` → breaks 2NF) |
+| `order_purchase_timestamp` | `DATETIME` |  | Purchase time (depends only on `order_id` → breaks 2NF) |
+| `customer_id` | `CHAR(32)` |  | Customer ID for this order |
+| `customer_city` | `VARCHAR(100)` |  | Buyer city (transitive via `customer_id` → breaks 3NF) |
+| `customer_state` | `CHAR(2)` |  | Buyer 2-letter state (transitive via `customer_id` → breaks 3NF) |
+| `product_id` | `CHAR(32)` |  | Purchased product ID |
+| `product_category_pt` | `VARCHAR(64)` |  | Portuguese category (transitive via `product_id` → breaks 3NF) |
+| `product_category_en` | `VARCHAR(64)` |  | English category (transitive via `product_category_pt` → breaks 3NF) |
+| `seller_id` | `CHAR(32)` |  | Fulfilling seller ID |
+| `seller_city` | `VARCHAR(100)` |  | Seller city (transitive via `seller_id` → breaks 3NF) |
+| `seller_state` | `CHAR(2)` |  | Seller state (transitive via `seller_id` → breaks 3NF) |
+| `price` | `DECIMAL(10,2)` |  | Line item price in BRL |
+| `freight_value` | `DECIMAL(10,2)` |  | Line shipping charge in BRL |
 
 **Sample rows from `raw_movies`:**
 
@@ -34,9 +60,9 @@
 
 ---
 
-## Worked Example (Try This First!)
+## Worked example
 
-Count how many movies pack multiple genres into the `genres` column using `|`:
+The movie team wants an estimate of how many titles need to be split into separate genre records. In this export, the pipe character separates genre names. Count rows that contain that separator.
 
 ```sql
 SELECT COUNT(*) AS multi_genre_movies
@@ -48,117 +74,105 @@ WHERE genres LIKE '%|%';
 
 ---
 
-## Part 1: Basics — Spotting 1NF, 2NF, and 3NF Problems (Tasks 1–5) — Core Practice
+Start by deciding what one result row represents and which columns, filters and sort order the request needs. Use the schema above to choose the tables and join columns. When a task asks you to explain something, write a short SQL comment above your query in `work.sql`. Check the expected result after you have written and run your own query.
 
-### Task 1 · Spot the 1NF problem in `raw_movies`
-Show `movie_id`, `title`, and `genres` for the first 5 movies where `genres` contains `'|'`, sorted by `movie_id`.
+## Part 1 · Staff and product requests (Tasks 1–5, core practice)
 
-> **Verification:** Expected `5` rows | First row: `(1, Toy Story (1995), Adventure|Animation|Children|Comedy|Fantasy)`
+### Task 1 · Genre filter migration audit
 
-### Task 2 · Why `order_id` alone cannot be the primary key
-From `raw_order_lines`, return one row with `COUNT(*)` as `total_rows` and `COUNT(DISTINCT order_id)` as `distinct_orders`. Because `1200 > 856`, one order can have multiple rows, so the key is `(order_id, order_item_id)`.
+The movie browser needs to support a genre filter. Which movies show why the current `genres` column is hard to use? Show movie ID, title and stored genre text for the first five movies with at least two genres, ordered by movie ID.
 
-> **Verification:** Expected `1` row | First row: `(1200, 856)`
+> **Self-check** · Expected `5` rows | First row: `(1, Toy Story (1995), Adventure|Animation|Children|Comedy|Fantasy)`
 
-### Task 3 · Find multi-item orders (where order & customer info repeats)
-Group `raw_order_lines` by `order_id` and keep orders with `HAVING COUNT(*) > 1`. Return `order_id`, `COUNT(*)` as `item_count`, and `SUM(price)` as `items_subtotal`. Sort by `item_count` descending, then `order_id`, limited to 5 rows.
+### Task 2 · What one export row represents
 
-> **Verification:** Expected `5` rows | First row: `(03caa2c082116e1d31e67e9ae3700499, 8, 13440.00)`
+The migration team needs to know whether each export row represents an order or a line item. Report the total source rows and the number of distinct orders side by side. In a SQL comment, use the result and the schema to explain which columns identify one line item.
 
-### Task 4 · Spot seller update anomalies (3NF)
-In `raw_order_lines`, if a seller moves city, you would have to update dozens of rows! Group by `seller_id`, `seller_city`, and `seller_state` to find the top 5 most-repeated sellers. Return `seller_id`, `seller_city`, `seller_state`, and `COUNT(*)` as `row_repeats`, sorted by `row_repeats` descending, then `seller_id`.
+> **Self-check** · Expected `1` row | First row: `(1200, 856)`
 
-> **Verification:** Expected `5` rows | First row: `(1025f0e2d44d7041d6cf58b6550e0bfa, sao paulo, SP, 38)`
+### Task 3 · Largest multi-item orders
 
-### Task 5 · Spot category translation redundancy (3NF)
-Group `raw_order_lines` by `product_category_pt` and `product_category_en`. Return `product_category_pt`, `product_category_en`, `COUNT(*)` as `row_repeats`, and `COUNT(DISTINCT product_id)` as `distinct_products`. Sort by `row_repeats` descending, then `product_category_pt`, limited to 5 rows.
+Which orders repeat their order details across the most line items? For the five largest multi-item orders by line count, show order ID, number of lines and total item price excluding freight. Break ties by order ID.
 
-> **Verification:** Expected `5` rows | First row: `(cama_mesa_banho, bed_bath_table, 166, 108)`
+> **Self-check** · Expected `5` rows | First row: `(03caa2c082116e1d31e67e9ae3700499, 8, 13440.00)`
 
----
+### Task 4 · Seller address maintenance
 
-## Part 2: Everyday Practice — Normalize Step-by-Step in `student_work` (Tasks 6–10) — Core Practice
+If a seller’s location needs correcting, which sellers would require the most edits in the flat export? Show seller ID, city, state and number of matching rows for the top five seller-location combinations. Sort by number of rows descending, then seller ID.
 
-### Task 6 · 1NF hands-on: one genre per row
-Create `student_work.w08_movie_genre (movie_id INT NOT NULL, genre_name VARCHAR(64) NOT NULL, PRIMARY KEY (movie_id, genre_name))`. Insert the real genres for the first two movies from `raw_movies`:
-- Movie `1` (`Toy Story`): `'Adventure'`, `'Animation'`, `'Children'`, `'Comedy'`, `'Fantasy'`
-- Movie `2` (`Jumanji`): `'Adventure'`, `'Children'`, `'Fantasy'`
+> **Self-check** · Expected `5` rows | First row: `(1025f0e2d44d7041d6cf58b6550e0bfa, sao paulo, SP, 38)`
 
-Then group by `movie_id` to show `movie_id` and `COUNT(*)` as `genre_count`, ordered by `movie_id`. Notice how easy counting and filtering genres becomes in 1NF!
+### Task 5 · Category translation maintenance
 
-<details>
-<summary>Hint</summary>
-Use a normal multi-row `INSERT INTO student_work.w08_movie_genre (movie_id, genre_name) VALUES (1, 'Adventure'), ...;`
-</details>
+Which translations are copied across the most order lines? Show the original and English category names, number of lines and number of distinct products for the five most repeated category pairs. Sort by number of lines descending, then original category name.
 
-> **Verification:** Expected `2` rows | First row: `(1, 5)`
-
-### Task 7 · 2NF: split `raw_order_lines` into order headers and order items
-Remove the partial dependency on `order_id` by creating two tables in `student_work`:
-1. `student_work.w08_header_2nf` (`PRIMARY KEY (order_id)`) using `SELECT DISTINCT order_id, order_status, order_purchase_timestamp, customer_id, customer_city, customer_state FROM raw_order_lines`
-2. `student_work.w08_item_2nf` (`PRIMARY KEY (order_id, order_item_id)`) using `SELECT order_id, order_item_id, product_id, product_category_pt, product_category_en, seller_id, seller_city, seller_state, price, freight_value FROM raw_order_lines`
-
-Verify the row counts of both tables (one row: `header_rows`, `item_rows`).
-
-<details>
-<summary>Hint</summary>
-MySQL lets you define the key right in `CREATE TABLE ... SELECT`:
-```sql
-CREATE TABLE student_work.w08_header_2nf (PRIMARY KEY (order_id))
-SELECT DISTINCT order_id, order_status, order_purchase_timestamp,
-                customer_id, customer_city, customer_state
-FROM raw_order_lines;
-```
-</details>
-
-> **Verification:** Expected `1` row | First row: `(856, 1200)`
-
-### Task 8 · 3NF (Part A): separate customers from orders
-Remove the transitive dependency `order_id → customer_id → (customer_city, customer_state)` from `student_work.w08_header_2nf`:
-1. `student_work.w08_customer` (`PRIMARY KEY (customer_id)`) with `DISTINCT customer_id, customer_city, customer_state`
-2. `student_work.w08_order` (`PRIMARY KEY (order_id)`) with `order_id, order_status, order_purchase_timestamp, customer_id`
-
-Check the row counts of both tables (`customer_rows`, `order_rows`).
-
-<details>
-<summary>Hint</summary>
-Use the same `CREATE TABLE ... (PRIMARY KEY (...)) SELECT ... FROM student_work.w08_header_2nf;` pattern as Task 7.
-</details>
-
-> **Verification:** Expected `1` row | First row: `(856, 856)`
-
-### Task 9 · 3NF (Part B): separate sellers, products, categories, and lines
-Split `student_work.w08_item_2nf` into four clean 3NF tables:
-1. `student_work.w08_seller` (`PRIMARY KEY (seller_id)`): `DISTINCT seller_id, seller_city, seller_state`
-2. `student_work.w08_product` (`PRIMARY KEY (product_id)`): `DISTINCT product_id, product_category_pt`
-3. `student_work.w08_category` (`PRIMARY KEY (product_category_pt)`): `DISTINCT product_category_pt, product_category_en`
-4. `student_work.w08_line` (`PRIMARY KEY (order_id, order_item_id)`): `order_id, order_item_id, product_id, seller_id, price, freight_value`
-
-Verify the four row counts in one row: `line_rows`, `seller_rows`, `product_rows`, `category_rows`.
-
-<details>
-<summary>Hint</summary>
-Notice how `w08_category` shrinks 1,200 repeated category translations down to just 52 clean rows!
-</details>
-
-> **Verification:** Expected `1` row | First row: `(1200, 449, 858, 52)`
-
-### Task 10 · Lossless-join check (rejoin your 6 normalized tables)
-Join all 6 of your 3NF tables (`w08_line` → `w08_order` → `w08_customer`, `w08_seller`, `w08_product` → `w08_category`) on their keys and run `SELECT COUNT(*) AS rebuilt_rows`. If your decomposition is lossless, you get back **exactly `1200` rows**!
-
-<details>
-<summary>Hint</summary>
-Start `FROM student_work.w08_line AS l` and `JOIN` the other 5 tables on their matching IDs (`order_id`, `customer_id`, `seller_id`, `product_id`, `product_category_pt`).
-</details>
-
-> **Verification:** Expected `1` row | First row: `(1200)`
+> **Self-check** · Expected `5` rows | First row: `(cama_mesa_banho, bed_bath_table, 166, 108)`
 
 ---
 
-## Part 3: Fix the Bug (Tasks 11–12) — Core Practice
+## Part 2 · Reports and implementation (Tasks 6–10, core practice)
 
-### Task 11 · Lossy join on a non-key column (`customer_city`)
-The query below joins on `customer_city` instead of `customer_id`, causing a massive fan-out (`40,495` fake rows instead of `1,200`!) because many customers live in the same city. Fix the `JOIN` condition so it returns the exact `1,200` rows.
+For Tasks 7–10, keep the original column names from `raw_order_lines` so later checks work with the tables you build.
+
+### Task 6 · Movie genres for the filter
+
+Create `student_work.w08_movie_genre` with columns `movie_id` and `genre` and a primary key on both columns. Look at the first two movies by ID in `raw_movies` and insert one row for each movie and genre. Return the movie ID and genre count for each movie in ID order.
+
+<details>
+<summary>Hint</summary>
+Look at the delimiter in the movie export. Use the two source rows to check the values you store.
+</details>
+
+> **Self-check** · Expected `2` rows | First row: `(1, 5)`
+
+### Task 7 · Separate orders from line items
+
+A change to an order’s status should need one edit. In `student_work`, build `w08_header_2nf` with one row per order (ID, status, purchase time, customer ID, city and state). Build `w08_item_2nf` with one row per order and item ID, holding product ID, both category names, seller ID, seller city, seller state, price and freight. Give each table a primary key that identifies one of its rows. Report header and item row counts side by side.
+
+> **Self-check** · Expected `1` row | First row: `(856, 1200)`
+
+### Task 8 · Customer location has one owner
+
+Customer location should be maintained independently of order history. Split the Task 7 header into `student_work.w08_customer` (customer ID, city and state) and `student_work.w08_order` (order ID, status, purchase timestamp and customer ID). Key each by its own ID and report customer and order row counts side by side. Use the customer ID supplied in this export. Olist issues it per order, so it does not identify a repeat buyer.
+
+> **Self-check** · Expected `1` row | First row: `(856, 856)`
+
+### Task 9 · Separate catalog and seller records from order lines
+
+The order-item migration needs one place to maintain seller locations and another to maintain category translations. Split the Task 7 item table into four tables in `student_work`.
+
+- `w08_seller` holds seller ID, city and state.
+- `w08_product` holds product ID and original category.
+- `w08_category` holds original category and English name.
+- `w08_line` holds order ID, item ID, product ID, seller ID, price and freight.
+
+Give each table a primary key that identifies one of its rows. Report row counts in line, seller, product and category order.
+
+<details>
+<summary>Hint</summary>
+Review which field determines each table’s other attributes before choosing its key.
+</details>
+
+> **Self-check** · Expected `1` row | First row: `(1200, 449, 858, 52)`
+
+### Task 10 · Migration reconciliation
+
+Can the reporting team recover one row per original order line from the six tables in Tasks 8 and 9? Join the tables back together with order, customer, seller, product and category information and report how many rows the result contains.
+
+<details>
+<summary>Hint</summary>
+Trace the matching keys from an order line to each of its related records.
+</details>
+
+> **Self-check** · Expected `1` row | First row: `(1200)`
+
+---
+
+## Part 3 · Troubleshooting (Tasks 11–12, core practice)
+
+### Task 11 · Row count is too high after joining customers
+
+The audit query below produces more rows than the source export. Diagnose the match and correct it so each source line has exactly one customer record. Report the corrected row count.
 
 ```sql
 SELECT COUNT(*) AS broken_join_rows
@@ -168,54 +182,43 @@ JOIN student_work.w08_customer AS c ON c.customer_city = r.customer_city;
 
 <details>
 <summary>Hint</summary>
-Change `ON c.customer_city = r.customer_city` to `ON c.customer_id = r.customer_id`.
+Check whether the field used to match customers is unique.
 </details>
 
-> **Verification:** Expected `1` row | First row: `(1200)`
+> **Self-check** · Expected `1` row | First row: `(1200)`
 
-### Task 12 · Silent row loss when forgetting `order_item_id`
-If a customer buys 2 identical items in one order, the two rows differ *only* by `order_item_id` (`1` vs `2`). Running `SELECT DISTINCT order_id, product_id, seller_id, price, freight_value` silently deletes 259 real items (`941` rows instead of `1,200`)! Write a query on `raw_order_lines` showing `COUNT(*)`, `COUNT(DISTINCT order_id, product_id, seller_id, price, freight_value)`, and `COUNT(DISTINCT order_id, order_item_id)` side by side.
+### Task 12 · Repeated items disappear from the export
+
+One order can contain two separate lines for the same product, seller, price and freight. The migration preview removes rows that match on order, product, seller, price and freight. Does that drop valid line items? Compare the source row count, the distinct count on those five fields and the distinct count on order ID plus item ID in one row.
 
 <details>
 <summary>Hint</summary>
-In MySQL, `COUNT(DISTINCT col1, col2)` counts distinct combinations of columns.
+Compare the attributes of several lines for the same order and product.
 </details>
 
-> **Verification:** Expected `1` row | First row: `(1200, 941, 1200)`
+> **Self-check** · Expected `1` row | First row: `(1200, 941, 1200)`
 
 ---
 
-## Part 4: Optional Stretch (Tasks 13–15) — Try If You Finish Early
+## Part 4 · Optional stretch (Tasks 13–15)
 
-### Task 13 · Test a functional dependency (`order_id → customer_id`)
-Verify that no `order_id` in `raw_order_lines` ever has more than one `customer_id`: group by `order_id` and filter `HAVING COUNT(DISTINCT customer_id) > 1`. Returning `0` rows confirms the dependency holds!
+### Task 13 · One customer per order
 
-<details>
-<summary>Hint</summary>
-`SELECT order_id, COUNT(DISTINCT customer_id) FROM raw_order_lines GROUP BY order_id HAVING COUNT(DISTINCT customer_id) > 1;`
-</details>
+Before adding an order-to-customer reference, check whether any order in `raw_order_lines` is linked to more than one customer ID. List any conflicting order IDs and the number of different customers on each.
 
-> **Verification:** Expected `0` rows (no conflicts found)
+> **Self-check** · Expected `0` rows (no conflicts found)
 
-### Task 14 · Test a transitive dependency (`product_category_pt → product_category_en`)
-Using the same `GROUP BY ... HAVING COUNT(DISTINCT ...) > 1` check, verify that no Portuguese category name maps to more than one English name in `raw_order_lines`.
+### Task 14 · One English label per category
 
-<details>
-<summary>Hint</summary>
-Group by `product_category_pt` and check `HAVING COUNT(DISTINCT product_category_en) > 1`.
-</details>
+Can the catalog use the original category name as the identifier for its English translation? List original category names associated with more than one distinct English label and show the label count for each.
 
-> **Verification:** Expected `0` rows (no conflicts found)
+> **Self-check** · Expected `0` rows (no conflicts found)
 
-### Task 15 · Run a clean business report on your 3NF tables
-Join `student_work.w08_order` and `student_work.w08_line` on `order_id` and group by `order_status`. Return `order_status`, `COUNT(DISTINCT o.order_id)` as `order_count`, `COUNT(*)` as `line_count`, and `SUM(l.price)` as `total_price`. Sort by `line_count` descending, then `order_status`.
+### Task 15 · Order status summary after migration
 
-<details>
-<summary>Hint</summary>
-Use `COUNT(DISTINCT o.order_id)` for order count and `COUNT(*)` for line-item count.
-</details>
+Operations wants a status summary from the normalized tables. For each order status, show the distinct order count, line count and total item price before freight. Order the result by line count descending, then status.
 
-> **Verification:** Expected `5` rows | First row: `(delivered, 840, 1173, 134009.28)`
+> **Self-check** · Expected `5` rows | First row: `(delivered, 840, 1173, 134009.28)`
 
 ---
 

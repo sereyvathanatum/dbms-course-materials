@@ -27,11 +27,11 @@ Tables: [data guide](../../data/README.md).
 
 ## Lab tasks
 
-1. Have a teammate set up the project from a fresh clone using only your README.
-2. Show ERD, schema, import script and data source.
-3. Demo SQL reports, database objects and a parameterized app query.
-4. Demo MongoDB pipelines and a Redis miss and hit.
-5. Submit report, demo outline, contribution log and output; answer questions.
+1. Can another team run the project from a fresh clone? Ask a teammate to follow only your README and record anything they could not reproduce.
+2. What records and relationships does your project rely on? Show where the data came from and how your import produces the schema in your ERD.
+3. Pick a decision or application screen from your project. Demonstrate the SQL report or lookup that supports it, explain the database objects involved, and show a parameterized query used by the app.
+4. Which application question does your MongoDB pipeline answer, and which request uses Redis? Run the pipeline on your project data and demonstrate the same request before and after the cache is filled.
+5. What would a maintainer need to verify your demo and take over the project? Submit the report, demo outline, contribution log and captured results, then answer questions about your choices.
 
 ## Homework
 

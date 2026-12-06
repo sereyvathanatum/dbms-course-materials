@@ -14,16 +14,69 @@
 2. Never run `UPDATE` or `DELETE` directly on `w03_aviation`. Copy rows into `student_work` first, and always test your `WHERE` clause with `SELECT` before modifying data!
 3. Complete **Core Practice (Tasks 1–12)** first; try **Optional Stretch (Tasks 13–15)** if you have extra time.
 
+- **View the schema in DBeaver:** In **Database Navigator**, expand your MySQL connection → **Databases** (press `F5` if needed) → open `w03_aviation` → **Tables**. Double-click any table for its **Columns** (types, keys, `NULL`) and **Data** tabs, or right-click `w03_aviation` → **View Diagram** to see the full ER diagram and join paths.
+
 ---
 
-## Tables & Real Sample Rows
+## Dataset Schema & Column Reference
 
-| Table | Rows | Columns |
-| --- | ---: | --- |
-| `country` | 249 | `country_code` (PK), `country_name`, `continent` |
-| `airport` | 3,216 | `airport_id` (PK), `ident`, `airport_type`, `airport_name`, `latitude`, `longitude`, `elevation_ft`, `country_code` (FK), `municipality`, `scheduled_service`, `icao_code`, `iata_code` |
-| `airline` | 454 | `airline_id` (PK), `airline_name`, `iata_code`, `icao_code`, `callsign`, `country_name`, `active` |
-| `route` | 51,373 | `route_id` (PK), `airline_id` (FK), `source_airport_id` (FK), `destination_airport_id` (FK), `source_code`, `destination_code`, `codeshare`, `stops`, `equipment` |
+**Foreign-Key Relationships (Join Paths):**
+
+- `airport.country_code` → `country.country_code`
+- `route.airline_id` → `airline.airline_id`
+- `route.source_airport_id` → `airport.airport_id`
+- `route.destination_airport_id` → `airport.airport_id`
+
+### `country` (249 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `country_code` | `CHAR(2)` | PK | ISO 2-letter country code (e.g., `KH`, `TH`) |
+| `country_name` | `VARCHAR(100)` |  | Country name |
+| `continent` | `CHAR(2)` | NULL | 2-letter continent code (`AS`, `EU`, `NA`, etc.); nullable |
+
+### `airport` (3,216 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `airport_id` | `INT` | PK | Unique numeric airport ID |
+| `ident` | `VARCHAR(12)` |  | OurAirports identifier (usually ICAO or local code) |
+| `airport_type` | `VARCHAR(25)` |  | Size/category (`large_airport`, `medium_airport`, `small_airport`, etc.) |
+| `airport_name` | `VARCHAR(200)` |  | Official airport name |
+| `latitude` | `DECIMAL(20,17)` | NULL | Airport latitude (degrees); nullable |
+| `longitude` | `DECIMAL(20,17)` | NULL | Airport longitude (degrees); nullable |
+| `elevation_ft` | `INT` | NULL | Elevation above sea level in feet; nullable |
+| `country_code` | `CHAR(2)` | FK | Host country → `country.country_code` |
+| `municipality` | `VARCHAR(150)` | NULL | City or town served; nullable |
+| `scheduled_service` | `VARCHAR(3)` | NULL | `yes` or `no` for commercial scheduled flights; nullable |
+| `icao_code` | `VARCHAR(8)` | NULL | 4-letter ICAO airport code (e.g., `VDPP`); nullable |
+| `iata_code` | `VARCHAR(8)` | NULL | 3-letter IATA airport code (e.g., `PNH`); nullable |
+
+### `airline` (454 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `airline_id` | `INT` | PK | Unique numeric airline ID |
+| `airline_name` | `VARCHAR(150)` |  | Airline name |
+| `iata_code` | `VARCHAR(8)` | NULL | 2-character IATA airline code; nullable |
+| `icao_code` | `VARCHAR(8)` | NULL | 3-character ICAO airline code; nullable |
+| `callsign` | `VARCHAR(100)` | NULL | Air-traffic-control radio callsign; nullable |
+| `country_name` | `VARCHAR(100)` | NULL | Airline home country name; nullable |
+| `active` | `CHAR(1)` |  | Active status flag (`Y` in this extract) |
+
+### `route` (51,373 rows)
+
+| Column | Type | Key | Meaning |
+| --- | --- | --- | --- |
+| `route_id` | `INT` | PK | Unique route row ID |
+| `airline_id` | `INT` | FK | Operating airline → `airline.airline_id` |
+| `source_airport_id` | `INT` | FK | Departure airport → `airport.airport_id` |
+| `destination_airport_id` | `INT` | FK | Arrival airport → `airport.airport_id` |
+| `source_code` | `VARCHAR(8)` | NULL | Departure IATA/ICAO code; nullable |
+| `destination_code` | `VARCHAR(8)` | NULL | Arrival IATA/ICAO code; nullable |
+| `codeshare` | `CHAR(1)` | NULL | `Y` if codeshare flight, else `NULL` |
+| `stops` | `INT` |  | Number of intermediate stops (`0` = nonstop) |
+| `equipment` | `VARCHAR(100)` | NULL | Space-separated aircraft type codes (e.g., `320 321`); nullable |
 
 **Sample rows from `country`:**
 
